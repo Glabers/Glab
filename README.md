@@ -3,7 +3,12 @@
 Engineering simulation lab: electrical circuits, digital systems, control systems, Arduino 3D and PLC ladder logic.
 Hebrew and English, right-to-left and left-to-right, phone, tablet and desktop.
 
-Live site: https://dfludarmen343-tech.github.io/Glab/
+Live site: https://glabers.github.io/Glab/
+
+## Branches
+
+- `main` is the default branch and is what's deployed. It only changes through pull requests.
+- Day-to-day work happens on `dev`. Open a pull request from `dev` into `main` to release.
 
 ## Setup
 
@@ -26,7 +31,7 @@ npm run dev
 | `npm run lint` | Lint with oxlint |
 | `npm test` | Run tests once (local only, not run on GitHub) |
 
-Every push to `main` builds and deploys to GitHub Pages.
+Every merge into `main` builds and deploys to GitHub Pages.
 
 ## Structure
 
