@@ -1,0 +1,41 @@
+# Glab
+
+Engineering simulation lab: electrical circuits, digital systems, control systems, Arduino 3D and PLC ladder logic.
+Hebrew and English, right-to-left and left-to-right, phone, tablet and desktop.
+
+Live site: https://dfludarmen343-tech.github.io/Glab/
+
+## Setup
+
+Requires [nvm for Windows](https://github.com/coreybutler/nvm-windows) (or nvm on macOS/Linux).
+
+```sh
+nvm install 26.15.1
+nvm use 26.15.1
+npm ci
+npm run dev
+```
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Local dev server |
+| `npm run build` | Type-check and build to `dist/` |
+| `npm run preview` | Serve the built `dist/` locally |
+| `npm run lint` | Lint with oxlint |
+| `npm test` | Run tests once (local only, not run on GitHub) |
+
+Every push to `main` builds and deploys to GitHub Pages.
+
+## Structure
+
+```
+src/
+  app/        shell, lab tabs, routing, language switch
+  i18n/       he/en translations (he.ts is the source of keys; en.ts must match it)
+  engines/    simulation engines: plain TypeScript, no DOM (checked by tsconfig.engines.json)
+  labs/<lab>/ one folder per lab: analog, digital, control, arduino, plc
+  styles/     global tokens and base styles (logical CSS properties only)
+reference/preview.html   the original single-file prototype, kept as a reference until the rebuild covers it
+```
