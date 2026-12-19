@@ -211,6 +211,16 @@
     block-size: 220px;
   }
 
+  /* Icons only in the crowded dock header; the text stays as the accessible name. */
+  .ctl-tab-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .ctl-metrics,
   .ctl-tuner {
     inline-size: auto;

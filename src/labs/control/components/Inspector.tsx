@@ -125,7 +125,7 @@ function BlockFields({ item, ws }: { item: BlockItem; ws: Ws }) {
       )}
       {item.type === 'sum' && <SumFields item={item} ws={ws} />}
       {item.type === 'scope' && (
-        <p className="ctl-readout">
+        <p className="ctl-readout" dir="ltr">
           y = <bdi className="mono">{(y ?? 0).toFixed(3)}</bdi>
         </p>
       )}

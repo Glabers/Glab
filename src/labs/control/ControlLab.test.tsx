@@ -181,12 +181,12 @@ describe('inspector', () => {
 describe('dock', () => {
   it('the plot buttons switch between time response, pole-zero map and Bode', async () => {
     const { user } = renderLab(preset('pid-second-order'))
-    expect(screen.getByRole('img', { name: '📈 Time response' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: '✕○ Poles and zeros' }))
-    expect(screen.getByRole('img', { name: '✕○ Poles and zeros' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '✕○ Poles and zeros' })).toHaveAttribute('aria-pressed', 'true')
-    await user.click(screen.getByRole('button', { name: '〰 Bode' }))
-    expect(screen.getByRole('img', { name: '〰 Bode' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Time response' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Poles and zeros' }))
+    expect(screen.getByRole('img', { name: 'Poles and zeros' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Poles and zeros' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'Bode' }))
+    expect(screen.getByRole('img', { name: 'Bode' })).toBeInTheDocument()
   })
 
   it('shows step metrics, T(s) and L(s) for preset 1 (e_ss = 0.25)', () => {

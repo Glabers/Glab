@@ -13,6 +13,7 @@ import { drawBode, drawPoleZero, drawTimePlot, type TimeSeries } from '../plots'
 type Ws = WorkspaceApi<ControlItem>
 const MAX_DPR = 2
 const PLOTS: readonly PlotView[] = ['time', 'pz', 'bode']
+const PLOT_ICON: Record<PlotView, string> = { time: '📈', pz: '✕○', bode: '〰' }
 
 export function PlotTabs() {
   const { t } = useTranslation('control')
@@ -21,7 +22,8 @@ export function PlotTabs() {
     <div className="ws-row" role="group" aria-label={t('dock.plots')}>
       {PLOTS.map((p) => (
         <button key={p} type="button" className="ws-btn" aria-pressed={plot === p} onClick={() => labStore.setState({ plot: p })}>
-          {t(`dock.${p}`)}
+          <span aria-hidden="true">{PLOT_ICON[p]}</span>
+          <span className="ctl-tab-label">{t(`dock.${p}`)}</span>
         </button>
       ))}
     </div>

@@ -77,9 +77,9 @@ export const en: Messages = {
   hoverIn: 'Input',
   dock: {
     title: '📊 Control analysis',
-    time: '📈 Time response',
-    pz: '✕○ Poles and zeros',
-    bode: '〰 Bode',
+    time: 'Time response',
+    pz: 'Poles and zeros',
+    bode: 'Bode',
     plots: 'Plot view',
   },
   metrics: {
