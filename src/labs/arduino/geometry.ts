@@ -114,3 +114,17 @@ export function refPos(ref: string, partsById: ReadonlyMap<string, PartItem>): V
   const pin = part ? offBoardPins(part).find((p) => p.name === m![2]) : undefined
   return pin ? pin.pos : null
 }
+
+/**
+ * Camera target after a pan drag of (dx, dy) screen pixels, moving along the ground relative to the view: dragging
+ * right moves the bench right on screen and dragging down brings it toward the viewer, whatever the camera's yaw.
+ */
+export function panTarget(from: { x: number; z: number }, yaw: number, dist: number, dx: number, dy: number): { x: number; z: number } {
+  const k = dist * 0.0011
+  const right = { x: Math.cos(yaw), z: -Math.sin(yaw) }
+  const forward = { x: -Math.sin(yaw), z: -Math.cos(yaw) }
+  return {
+    x: Math.min(14, Math.max(-14, from.x - right.x * dx * k + forward.x * dy * k)),
+    z: Math.min(10, Math.max(-10, from.z - right.z * dx * k + forward.z * dy * k)),
+  }
+}

@@ -43,6 +43,7 @@ import {
   holeAt,
   holePos,
   offBoardPins,
+  panTarget,
   PCB_CX,
   PCB_Y,
   refPos,
@@ -336,17 +337,9 @@ export class ArduinoScene {
     this.dirty = true
   }
 
-  /** Pans along the ground relative to the current view, so dragging right always moves the bench right. */
   private panBy(from: Vector3, dx: number, dy: number) {
-    const k = this.cam.dist * 0.0011
-    const { yaw } = this.cam
-    const right = { x: Math.cos(yaw), z: -Math.sin(yaw) }
-    const forward = { x: -Math.sin(yaw), z: -Math.cos(yaw) }
-    this.cam.target.set(
-      clamp(from.x - right.x * dx * k + forward.x * dy * k, -14, 14),
-      from.y,
-      clamp(from.z - right.z * dx * k + forward.z * dy * k, -10, 10),
-    )
+    const p = panTarget(from, this.cam.yaw, this.cam.dist, dx, dy)
+    this.cam.target.set(p.x, from.y, p.z)
     this.applyCamera()
   }
 
@@ -527,7 +520,12 @@ export class ArduinoScene {
     for (const id of this.selection) {
       const view = this.parts.get(id)
       if (!view) continue
-      const box = new Box3().setFromObject(view.group).expandByScalar(0.08)
+      // Meshes only: the LED glow sprite is much larger than the part.
+      const box = new Box3()
+      view.group.traverse((o) => {
+        if (o instanceof Mesh) box.expandByObject(o)
+      })
+      box.expandByScalar(0.08)
       this.highlight = new Box3Helper(box, SELECT_COLOR)
       this.scene.add(this.highlight)
     }
