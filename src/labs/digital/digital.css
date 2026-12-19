@@ -47,7 +47,7 @@
   color: var(--text-muted);
 }
 
-.ws-dock-head .ws-btn[aria-pressed='true'] {
+.ws-btn.dig-view-btn[aria-pressed='true'] {
   border-color: var(--cyan);
   color: var(--cyan);
 }

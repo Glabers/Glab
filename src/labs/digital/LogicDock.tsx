@@ -205,10 +205,10 @@ export function LogicDockControls({ rt, view, setView }: { rt: CircuitRuntime; v
   const { t } = useCircuitT('digital')
   return (
     <>
-      <button type="button" className="ws-btn" aria-pressed={view === 'analyzer'} onClick={() => setView('analyzer')}>
+      <button type="button" className="ws-btn dig-view-btn" aria-pressed={view === 'analyzer'} onClick={() => setView('analyzer')}>
         {t('analyzer.view')}
       </button>
-      <button type="button" className="ws-btn" aria-pressed={view === 'table'} onClick={() => setView('table')}>
+      <button type="button" className="ws-btn dig-view-btn" aria-pressed={view === 'table'} onClick={() => setView('table')}>
         {t('truth.view')}
       </button>
       <button
