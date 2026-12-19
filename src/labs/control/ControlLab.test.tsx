@@ -258,6 +258,34 @@ describe('dock', () => {
     expect(screen.getByRole('img', { name: 'Bode' })).toBeInTheDocument()
   })
 
+  it('the plot canvas follows a change of device pixel ratio', () => {
+    const listeners: { query: string; cb: () => void }[] = []
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: (_: string, cb: () => void) => listeners.push({ query, cb }),
+      removeEventListener: (_: string, cb: () => void) => listeners.splice(listeners.findIndex((l) => l.cb === cb), 1),
+    })) as unknown as typeof window.matchMedia
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(150)
+    const realDpr = window.devicePixelRatio
+    try {
+      renderLab(preset('p-first-order'))
+      const plot = screen.getByRole('img', { name: 'Time response' }) as HTMLCanvasElement
+      expect(plot.width).toBe(300)
+      Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true })
+      act(() => {
+        for (const l of listeners.filter((l) => l.query.startsWith('(resolution'))) l.cb()
+      })
+      expect(plot.width).toBe(600)
+      expect(plot.height).toBe(300)
+    } finally {
+      Object.defineProperty(window, 'devicePixelRatio', { value: realDpr, configurable: true })
+      width.mockRestore()
+      height.mockRestore()
+    }
+  })
+
   it('shows step metrics, T(s) and L(s) for preset 1 (e_ss = 0.25)', () => {
     renderLab(preset('p-first-order'))
     const m = screen.getByTestId('metrics')

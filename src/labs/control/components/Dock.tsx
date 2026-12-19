@@ -147,7 +147,20 @@ function PlotCanvas({ draw, label, liveRedraw }: { draw: (ctx: CanvasRenderingCo
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null
     ro?.observe(wrap)
     resize()
+    // A resolution query matches only the current ratio, so re-arm it after each change (zoom, moving screens).
+    let dprQuery: MediaQueryList | null = null
+    const onDprChange = () => {
+      resize()
+      watchDpr()
+    }
+    function watchDpr() {
+      dprQuery?.removeEventListener('change', onDprChange)
+      dprQuery = typeof window.matchMedia === 'function' ? window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`) : null
+      dprQuery?.addEventListener('change', onDprChange)
+    }
+    watchDpr()
     return () => {
+      dprQuery?.removeEventListener('change', onDprChange)
       ro?.disconnect()
       if (raf) cancelAnimationFrame(raf)
       paintRef.current = () => {}
