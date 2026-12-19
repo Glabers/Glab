@@ -122,12 +122,11 @@ the canvas drawing calls go to a no-op context, so GPU raster time is not includ
 
 ## Deferred
 
-- Lab content: real parts, wiring, two-terminal parts drawn by dragging, the per-lab dock graphs.
 - The hover card re-renders when the hovered item is edited or deleted. Live simulation values that live outside the
   board need the lab's readout component to subscribe to its engine itself.
 - Long-press gives no visual feedback before the box appears.
-- Arduino 3D and PLC need their own views; they can reuse the toolbar, panels, dock, toasts and shortcuts but not the
-  2D canvas.
+- Arduino 3D and PLC build their own views from the exported toolbar, panels, dock, toasts and shortcuts; the 2D
+  canvas has no slot for a custom view.
 
 ## Decisions
 
