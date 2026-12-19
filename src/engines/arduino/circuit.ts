@@ -20,6 +20,9 @@ export type DiagnosticKind =
   | 'hole-conflict'
   | 'invalid-ref'
   | 'invalid-placement'
+  | 'invalid-part'
+  | 'invalid-value'
+  | 'duplicate-id'
   | 'serial-not-begun'
 
 /** Something wrong with the circuit or sketch that the UI should show. `message` is English, for logs. */

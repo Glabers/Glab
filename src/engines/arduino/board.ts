@@ -10,6 +10,7 @@ import {
   type Topology,
 } from './circuit'
 import type { Hardware } from './lang/hardware'
+import { normalizeCircuit } from './normalize'
 import { Utf8Decoder } from './lang/print'
 import { ELECTRICAL, isLed, SERVO_PULSE, ULTRASONIC, type PartSpec } from './parts'
 
@@ -94,6 +95,7 @@ const CACHE_MAX = 256
 /** The simulated Uno and everything on the bench. Implements the interpreter's Hardware interface. */
 export class Board implements Hardware {
   private spec: CircuitSpec = { parts: [], wires: [] }
+  private specIssues: Diagnostic[] = []
   private topo!: Topology
   private pins: PinState[] = []
   private readonly pressed = new Map<string, boolean>()
@@ -135,8 +137,11 @@ export class Board implements Hardware {
 
   // ----- circuit and live inputs -----
 
-  setCircuit(spec: CircuitSpec, t: number) {
+  /** Accepts untrusted data: invalid parts, wires and values are dropped or replaced and reported. */
+  setCircuit(raw: CircuitSpec, t: number) {
+    const { spec, issues } = normalizeCircuit(raw)
     this.spec = spec
+    this.specIssues = issues
     const ids = new Set(spec.parts.map((p) => p.id))
     for (const m of [this.pressed, this.potValue, this.distance, this.servoDev, this.sonar]) {
       for (const id of [...m.keys()]) if (!ids.has(id)) m.delete(id)
@@ -155,18 +160,18 @@ export class Board implements Hardware {
 
   setButton(id: string, pressed: boolean, t: number) {
     if (!this.pressed.has(id)) return
-    this.pressed.set(id, pressed)
+    this.pressed.set(id, pressed === true)
     this.rebuild(t)
   }
 
   setPot(id: string, value: number, t: number) {
-    if (!this.potValue.has(id)) return
+    if (!this.potValue.has(id) || typeof value !== 'number' || !Number.isFinite(value)) return
     this.potValue.set(id, clamp(Math.round(value), 0, 1023))
     this.rebuild(t)
   }
 
   setDistance(id: string, cm: number, _t: number) {
-    if (!this.distance.has(id)) return
+    if (!this.distance.has(id) || typeof cm !== 'number' || !Number.isFinite(cm)) return
     this.distance.set(id, Math.max(0, cm))
   }
 
@@ -598,7 +603,7 @@ export class Board implements Hardware {
     const peakLed = new Float64Array(nLed)
     const avgV = new Float64Array(topo.nodeCount)
     let lOn = 0
-    const diags: Diagnostic[] = [...topo.issues]
+    const diags: Diagnostic[] = [...this.specIssues, ...topo.issues]
     if (this.shortDiag) diags.push(this.shortDiag)
     const peakSrc = new Map<string, { ma: number; tag: SourceTag }>()
     const buzzerDiff = new Map<string, number[]>()
