@@ -1,0 +1,231 @@
+/* Control lab. Logical properties so the layout mirrors with <html dir>. */
+.ctl-root {
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.ctl-dock {
+  display: flex;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.ctl-metrics,
+.ctl-tuner {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 8px;
+  overflow-y: auto;
+  font-size: 11px;
+}
+
+.ctl-metrics {
+  inline-size: 220px;
+  border-inline-end: 1px solid var(--border);
+}
+
+.ctl-tuner {
+  inline-size: 190px;
+  border-inline-start: 1px solid var(--border);
+}
+
+.ctl-metrics h4,
+.ctl-tuner h4 {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.ctl-verdict {
+  margin: 0;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.ctl-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ctl-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-card);
+  font-size: 10.5px;
+}
+
+.ctl-chip bdi {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.ctl-tf {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 7px;
+  border: 1px solid #1e3a5f;
+  border-radius: 6px;
+  background: #08101f;
+  color: #cbd5e1;
+}
+
+.ctl-tf-closed {
+  color: #34d399;
+}
+
+.ctl-tf-open {
+  color: #60a5fa;
+}
+
+.ctl-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: center;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.ctl-frac-num {
+  padding: 0 4px 2px;
+  border-block-end: 1px solid #94a3b8;
+}
+
+.ctl-frac-den {
+  padding: 2px 4px 0;
+}
+
+.ctl-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ctl-notices li {
+  padding: 4px 7px;
+  border-inline-start: 3px solid #38bdf8;
+  border-radius: 4px;
+  background: rgb(56 189 248 / 8%);
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+
+.ctl-notices li.is-warn {
+  border-inline-start-color: #f59e0b;
+  background: rgb(245 158 11 / 10%);
+}
+
+.ctl-plot {
+  position: relative;
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  background: #070c17;
+}
+
+.ctl-plot canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.ctl-tuner-pid {
+  color: #c084fc !important;
+}
+
+.ctl-tuner-gain {
+  color: #60a5fa !important;
+}
+
+.ctl-slider > span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.ctl-slider input[type='range'] {
+  min-block-size: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: #a855f7;
+}
+
+.ctl-insp-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--text-main) !important;
+  font-size: 12px !important;
+}
+
+.ctl-insp-id {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.ctl-hint {
+  padding: 0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.ctl-readout {
+  margin: 0;
+  font-size: 13px;
+  color: var(--cyan);
+}
+
+.ctl-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Phones: plot on top at a usable height, then the readouts and sliders below it; the dock body scrolls. */
+@media (max-width: 767px) {
+  .ctl-dock {
+    flex-direction: column;
+    block-size: auto;
+  }
+
+  .ctl-plot {
+    flex: none;
+    order: -1;
+    block-size: 220px;
+  }
+
+  /* Icons only in the crowded dock header; the text stays as the accessible name. */
+  .ctl-tab-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ctl-metrics,
+  .ctl-tuner {
+    inline-size: auto;
+    overflow: visible;
+    border: 0;
+    border-block-start: 1px solid var(--border);
+  }
+}

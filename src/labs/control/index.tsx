@@ -1,5 +1,16 @@
-import { LabPlaceholder } from '../../app/LabPlaceholder'
+import { control } from '../../engines'
+import { createWorkspace } from '../../workspace'
+import { controlAdapter } from './adapter'
+import { ControlLab } from './ControlLab'
+import { buildPreset } from './model'
 
-export default function ControlLab() {
-  return <LabPlaceholder lab="control" />
+// Module level so the board, camera, selection and history survive tab switches.
+// Opens on preset 2 (PID + second order), as the prototype did.
+const START = control.CONTROL_PRESETS[1]
+let seq = 0
+const ws = createWorkspace(controlAdapter, { initialItems: buildPreset(START, (type) => `${type}${++seq}`) })
+ws.setPreset(START.id)
+
+export default function ControlLabPage() {
+  return <ControlLab ws={ws} />
 }
