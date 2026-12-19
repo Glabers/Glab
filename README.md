@@ -40,8 +40,15 @@ src/
   app/        shell, lab tabs, routing, language switch
   i18n/       he/en translations (he.ts is the source of keys; en.ts must match it)
   engines/    simulation engines: plain TypeScript, no DOM (checked by tsconfig.engines.json)
-  labs/<lab>/ one folder per lab: analog, digital, control, arduino, plc
+  labs/<lab>/ one folder per lab: analog, digital, control, arduino, plc (analog shows the workspace demo for now)
   workspace/  shared lab UI: toolbar, panels, canvas, selection, undo, clipboard, dock (see docs/workspace.md)
   styles/     global tokens and base styles (logical CSS properties only)
+  test/       shared test setup
+docs/
+  feature-inventory.md   features of the original prototype: the spec for the rebuild
+  decisions.md           choices made during the rebuild, for review
+  workspace.md           how a lab plugs into the shared workspace
 reference/preview.html   the original single-file prototype, kept as a reference until the rebuild covers it
 ```
+
+Each engine folder has an `index.ts` with its public API; `src/engines/arduino/README.md` lists the supported C++.

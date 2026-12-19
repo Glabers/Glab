@@ -10,6 +10,8 @@ if (typeof HTMLCanvasElement !== 'undefined') {
 
 afterEach(() => {
   cleanup()
+  // Node-environment tests have no window; touching localStorage there prints a Node warning.
+  if (typeof window === 'undefined') return
   try {
     localStorage.clear()
   } catch {

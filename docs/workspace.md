@@ -111,9 +111,9 @@ the canvas drawing calls go to a no-op context, so GPU raster time is not includ
 - Arduino 3D and PLC need their own views; they can reuse the toolbar, panels, dock, toasts and shortcuts but not the
   2D canvas.
 
-## Decisions for the user
+## Decisions
 
-Made without the user while they were away; each is cheap to change.
+Choices still open for review (also in `docs/decisions.md`, section 5); each is cheap to change.
 
 | # | Chosen | Alternatives | Cost to change |
 | --- | --- | --- | --- |

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { decodeSevenSegment, SEVEN_SEGMENT_MAP } from './logic.ts'
 import type { PartType } from './parts.ts'

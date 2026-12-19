@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { ANALOG_PRESETS, buildPresetParts } from './presets.ts'
 import { bench, healthy, mk, patch, reading, run } from './testUtils.ts'

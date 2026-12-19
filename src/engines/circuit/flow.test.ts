@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { advanceFlowPhase, flowSpeed, voltageLevel } from './flow.ts'
 import { ANALOG_PRESETS, DIGITAL_PRESETS, buildPresetParts } from './presets.ts'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { generateIL } from './il.ts'
 import { PRESETS, presetProgram } from './presets.ts'

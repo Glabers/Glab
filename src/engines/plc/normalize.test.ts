@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { normalizeProgram } from './normalize.ts'
 import { clearProgram, type Program } from './program.ts'

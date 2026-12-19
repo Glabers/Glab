@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { partCenter, partPins, pointKey, rotatePoint, snapToGrid } from './geometry.ts'
 import { buildWireSegments, compileCircuit } from './netlist.ts'

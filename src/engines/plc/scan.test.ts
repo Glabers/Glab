@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { resetMemory, scan, statusSnapshot, toggleInput } from './scan.ts'
 import { Runner, rung } from './testUtils.ts'

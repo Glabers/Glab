@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { PRESETS, presetLabels, presetProgram, type Preset } from './presets.ts'
 import { resetMemory } from './scan.ts'

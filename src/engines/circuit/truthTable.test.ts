@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { DIGITAL_PRESETS, buildPresetParts } from './presets.ts'
 import { createLogicAnalyzer, recordLogic } from './recorders.ts'
