@@ -102,6 +102,14 @@ describe('offline simulation', () => {
     expect(res.y.every(Number.isFinite)).toBe(true)
   })
 
+  it('does not call a slowly rising response settled', () => {
+    const d = preset('pid-second-order')
+    const slow = { ...d, blocks: d.blocks.map((b) => (b.type === 'pid' ? { ...b, kp: 0.01, ki: 0.05 } : b)) }
+    const res = simulateDiagram(slow)
+    expect(res.metrics!.settled).toBe(false)
+    expect(res.metrics!.settlingTime).toBeNull()
+  })
+
   it('reports step metrics only for a step reference', () => {
     const sine = openChain([createBlock('firstorder', 'p')], createBlock('step', 'r', { wave: 'sine' }))
     expect(simulateDiagram(sine).metrics).toBeNull()

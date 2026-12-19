@@ -53,7 +53,22 @@ export class DelayLine {
 
   /** Delayed output at time t: the input at t - td (zero before the start). */
   output(t: number): number {
-    const q = (t - this.td) / this.dt
+    return this.inputAt(t - this.td)
+  }
+
+  /**
+   * The same input history on another step grid and/or delay, continuing at sample `startK`.
+   * Times older than the kept history read the oldest kept sample.
+   */
+  resampled(td: number, dt: number, startK: number): DelayLine {
+    const line = new DelayLine(td, dt, startK)
+    for (let k = Math.max(0, startK - line.buf.length); k < startK; k++) line.buf[k % line.buf.length] = this.inputAt(k * dt)
+    return line
+  }
+
+  /** Input at time t, interpolated between stored samples (zero before the start). */
+  private inputAt(t: number): number {
+    const q = t / this.dt
     if (q < 0) return 0
     const k = Math.floor(q)
     const f = q - k

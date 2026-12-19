@@ -83,7 +83,7 @@ export class LiveSimulator {
 
   /**
    * Replaces the diagram (e.g. after a live tuning change). Time, history and the state of each
-   * block whose state size is unchanged are kept; delay histories are kept when td and dt match.
+   * block whose state size is unchanged are kept; delay input histories are kept (resampled if dt changes).
    */
   setDiagram(diagram: ControlDiagram, keepState = true): void {
     const old = keepState ? { core: this.core, cd: this.cd } : null
@@ -103,8 +103,10 @@ export class LiveSimulator {
           core.x.set(old.core.x.subarray(old.cd.stateOffset[j], old.cd.stateOffset[j] + n), cd.stateOffset[i])
         }
         const od = old.core.delays[j]
-        if (od && core.delays[i] && od.delay === core.delays[i]!.delay && od.step === dt && old.core.k === core.k) {
-          core.delays[i] = od
+        const nd = core.delays[i]
+        if (od && nd) {
+          const same = od.delay === nd.delay && od.step === dt && old.core.k === core.k
+          core.delays[i] = same ? od : od.resampled(nd.delay, dt, core.k)
         }
       })
     }

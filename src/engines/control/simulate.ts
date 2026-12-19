@@ -42,6 +42,7 @@ export interface StepMetrics {
   riseTime: number | null
   /** 2% settling time from the step instant, s; null if y has not settled by the end. */
   settlingTime: number | null
+  /** y stayed within the band, without drifting, over the last 10% of the run. */
   settled: boolean
 }
 
@@ -77,7 +78,13 @@ export function stepMetrics(
   const t90 = crossing(t, z, 0.9, start)
   let lastOut = -1
   for (let i = start; i <= last; i++) if (Math.abs(z[i] - 1) > band) lastOut = i
-  const settled = lastOut < last - 1
+  // The final sample only stands in for y_ss if y stayed in the band, without drifting, over a
+  // window at the end (10% of the run after the step, at least 3 samples).
+  let windowStart = last
+  const tWindow = t[last] - 0.1 * (t[last] - tStep)
+  while (windowStart > start && (t[windowStart - 1] >= tWindow || last - windowStart < 2)) windowStart--
+  const drift = Math.abs(z[last] - z[windowStart])
+  const settled = windowStart > start && lastOut < windowStart && drift < band / 2
   let settlingTime: number | null = null
   if (settled) {
     if (lastOut < 0) settlingTime = 0

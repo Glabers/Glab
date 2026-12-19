@@ -96,6 +96,22 @@ describe('LiveSimulator', () => {
     expect(live.outputs().y).toBeCloseTo(6 / 7, 3)
   })
 
+  it('keeps the delay history when retuning changes the internal step', () => {
+    const d = dia(
+      [createBlock('step', 'r'), createBlock('delay', 'd', { td: 0.5 }), createBlock('firstorder', 'p', { tau: 1 }), createBlock('scope', 'y')],
+      [['r', 'd'], ['d', 'p'], ['p', 'y']],
+    )
+    const live = new LiveSimulator(d)
+    run(live, 0.3, [1 / 60])
+    const dt0 = live.dt
+    live.setDiagram({ ...d, blocks: d.blocks.map((b) => (b.type === 'firstorder' ? { ...b, tau: 0.001 } : b)) })
+    expect(live.dt).toBeLessThan(dt0)
+    run(live, 0.15, [1 / 60])
+    expect(live.outputs().d).toBe(0)
+    run(live, 0.1, [1 / 60])
+    expect(live.outputs().d).toBe(1)
+  })
+
   it('keeps a bounded, ordered history', () => {
     const live = new LiveSimulator(preset('pid-second-order'), { historySeconds: 2, sampleDt: 0.05 })
     run(live, 10, [1 / 60])
