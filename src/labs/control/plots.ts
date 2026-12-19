@@ -259,6 +259,19 @@ export interface BodeLabels {
   phase: string
 }
 
+/** Axis range: the finite values plus `margin`, clipped to [lo, hi]. */
+export function plotRange(vals: readonly number[], margin: number, lo: number, hi: number): [number, number] {
+  const fin = vals.filter(Number.isFinite)
+  if (fin.length === 0) return [lo, hi]
+  const dMin = Math.min(...fin) - margin
+  const dMax = Math.max(...fin) + margin
+  const a = Math.max(lo, dMin)
+  const b = Math.min(hi, dMax)
+  if (a < b) return [a, b]
+  // The whole curve lies outside the window: follow the data, no wider than the window.
+  return [Math.max(dMin, dMax - (hi - lo)), dMax]
+}
+
 /** Magnitude (dB) over phase (deg) on a log frequency axis. */
 export function drawBode(ctx: CanvasRenderingContext2D, w: number, h: number, bode: control.BodeData | null, labels: BodeLabels) {
   clearPlot(ctx, w, h)
@@ -289,11 +302,8 @@ export function drawBode(ctx: CanvasRenderingContext2D, w: number, h: number, bo
   ctx.stroke()
 
   const clampV = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
-  const finiteMin = (a: number[]) => a.reduce((m, v) => (Number.isFinite(v) ? Math.min(m, v) : m), Infinity)
-  const finiteMax = (a: number[]) => a.reduce((m, v) => (Number.isFinite(v) ? Math.max(m, v) : m), -Infinity)
 
-  const mMin = Math.max(-80, finiteMin(magDb) - 5)
-  const mMax = Math.min(80, finiteMax(magDb) + 5)
+  const [mMin, mMax] = plotRange(magDb, 5, -80, 80)
   const mSpan = Math.max(10, mMax - mMin)
   const mapYm = (m: number) => 12 + ((mMax - clampV(m, mMin, mMax)) / mSpan) * (hMid - 20)
   ctx.strokeStyle = FRAME
@@ -328,8 +338,7 @@ export function drawBode(ctx: CanvasRenderingContext2D, w: number, h: number, bo
   ctx.textAlign = 'left'
   ctx.fillText(labels.magnitude, padL + 8, 20)
 
-  const pMin = Math.max(-720, finiteMin(phaseDeg) - 10)
-  const pMax = Math.min(180, finiteMax(phaseDeg) + 10)
+  const [pMin, pMax] = plotRange(phaseDeg, 10, -720, 180)
   const pSpan = Math.max(30, pMax - pMin)
   const pTop = hMid + 6
   const pH = Math.max(10, h - padB - pTop - 2)
