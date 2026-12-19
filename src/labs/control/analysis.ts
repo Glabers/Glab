@@ -11,10 +11,8 @@ export interface LabResult {
 const byDoc = new WeakMap<Doc<ControlItem>, LabResult>()
 let last: { key: string; result: LabResult } | null = null
 
-/**
- * Transfer functions and the 10 s response of a board. Moving blocks changes the board but not the diagram, so the
- * last result is reused while the engine-relevant content is the same.
- */
+/** Transfer functions and 10 s response of a board, reused while the diagram is unchanged (moving blocks
+ * changes the board but not the diagram). */
 export function resultFor(doc: Doc<ControlItem>): LabResult {
   const cached = byDoc.get(doc)
   if (cached) return cached

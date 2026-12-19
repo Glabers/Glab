@@ -207,10 +207,8 @@ export function hitPort(items: readonly ControlItem[], p: Point, tol: number, ki
   return best
 }
 
-/**
- * Board with a new line from `from` to input `port` of `to`. An input takes one line, so a line already on that
- * input is replaced. Returns null when the line isn't allowed (same block, missing block, no such port).
- */
+/** Board with a new line into input `port` of `to`, replacing any line already there. Null when the line isn't
+ * allowed (same block, missing block, no such port, or the same line exists). */
 export function withConnection(
   items: readonly ControlItem[],
   from: string,
@@ -228,10 +226,8 @@ export function withConnection(
   return [...kept, { id, type: 'conn', from, to, toPort: port }]
 }
 
-/**
- * Switches a summing junction between 2 and 3 inputs. Port order is left, (top), bottom, so lines keep their side:
- * the bottom input moves between port 1 and port 2, and lines on the top input are removed when it goes away.
- */
+/** Switches a summing junction between 2 and 3 inputs (ports: left, top, bottom). The bottom line moves between
+ * ports 1 and 2; a line on the top input is removed with it. */
 export function toggleSumInputs(items: readonly ControlItem[], sumId: string): ControlItem[] {
   const sum = items.find((it) => it.id === sumId)
   if (!sum || sum.type !== 'sum') return [...items]

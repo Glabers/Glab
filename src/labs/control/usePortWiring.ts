@@ -8,11 +8,8 @@ import { hitPort, withConnection, type ControlItem } from './model'
 const PORT_PICK_PX = 10
 const PORT_PICK_TOUCH_PX = 18
 
-/**
- * Dragging from an output port to an input port draws a new line. The shared canvas has no port gesture, so this
- * listens in the capture phase on an ancestor and takes presses that land on an output port before the canvas sees
- * them; every other press goes on to the workspace (select, move, pan).
- */
+/** Drag from an output port to an input port to draw a line. The canvas has no port gesture, so an ancestor
+ * capture listener takes presses on output ports first; other presses go on to the workspace. */
 export function usePortWiring(rootRef: RefObject<HTMLElement | null>, ws: WorkspaceApi<ControlItem>, redraw: () => void) {
   useEffect(() => {
     const root = rootRef.current
