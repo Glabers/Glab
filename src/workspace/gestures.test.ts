@@ -187,5 +187,8 @@ describe('touch', () => {
     const before = ws.store.getState().camera
     g.move(touch(-50, 150, 1)) // nothing moved yet
     expect(ws.store.getState().camera).toEqual(before)
+    // The remaining two fingers carry on pinching.
+    g.move(touch(0, -450, 3))
+    expect(ws.store.getState().camera.zoom).toBeGreaterThan(1.5)
   })
 })
