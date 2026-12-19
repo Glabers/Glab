@@ -49,6 +49,10 @@ export interface Workspace<I extends WorkspaceItem> {
 
   /** Replaces the whole board as one undo step (load, preset, blank board) and clears the chosen preset. Returns false when refused mid-drag or unchanged. */
   setItems(items: readonly I[], opts?: EditOptions): boolean
+  /** Records an edit of several items as one undo step. Unlike setItems it keeps the chosen preset and is not a board replace. Returns false when refused mid-drag or unchanged. */
+  editItems(items: readonly I[], opts?: EditOptions): boolean
+  /** Calls back after setItems replaced the board (preset, blank board, file load); not on undo or other edits. Returns an unsubscribe. */
+  onBoardReplaced(listener: (items: readonly I[]) => void): () => void
   setPreset(id: string): void
   updateItem(id: string, fn: (item: I) => I, opts?: EditOptions): void
   addItem(item: I): void
@@ -108,6 +112,7 @@ export function createWorkspace<I extends WorkspaceItem>(
   const indexCache = new WeakMap<Doc<I>, DocIndex<I>>()
   let transientBase: Doc<I> | null = null
   let gestureCanceller: (() => void) | null = null
+  const replaceListeners = new Set<(items: readonly I[]) => void>()
   // Every id seen this session (initial, created, pasted, loaded). Grows only with ids that existed.
   const seenIds = new Set((options.initialItems ?? []).map((it) => it.id))
   const nextId = idFactory(seenIds)
@@ -161,8 +166,15 @@ export function createWorkspace<I extends WorkspaceItem>(
 
     setItems: (items, opts) => {
       const ok = commitDoc({ items }, opts)
-      if (ok) store.setState({ presetId: '' })
-      return ok
+      if (!ok) return false
+      store.setState({ presetId: '' })
+      for (const listener of [...replaceListeners]) listener(items)
+      return true
+    },
+    editItems: (items, opts) => commitDoc({ items }, opts),
+    onBoardReplaced: (listener) => {
+      replaceListeners.add(listener)
+      return () => void replaceListeners.delete(listener)
     },
     setPreset: (presetId) => store.setState({ presetId }),
     updateItem: (id, fn, opts) => {
