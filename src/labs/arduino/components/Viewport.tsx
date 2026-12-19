@@ -100,7 +100,7 @@ function Tooltip({ lab, hover }: { lab: ArduinoLab; hover: ScenePick | null }) {
   }
   if (!text) return null
   return (
-    <div className="ard-tooltip" role="status">
+    <div className="ard-tooltip">
       <bdi>{text}</bdi>
     </div>
   )

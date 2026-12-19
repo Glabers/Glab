@@ -81,7 +81,7 @@ function Control({ lab, part, control, label }: { lab: ArduinoLab; part: PartIte
         <label className="ard-chip">
           <span className="ard-chip-head">
             <b className="ard-c-cyan">📡 {label}</b>
-            <output className="mono">{Math.round(control.distanceCm)} cm</output>
+            <output className="mono">{t('live.cm', { n: Math.round(control.distanceCm) })}</output>
           </span>
           <input
             type="range"

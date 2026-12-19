@@ -65,6 +65,7 @@ export const he = {
     hold: 'החזק ללחיצה',
     pressed: 'לחוץ! (שחרר)',
     distance: 'מרחק',
+    cm: '{{n}} ס״מ',
     angle: 'זווית',
     unpowered: 'ללא מתח',
   },

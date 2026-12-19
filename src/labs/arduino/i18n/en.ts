@@ -65,6 +65,7 @@ export const en: Messages = {
     hold: 'Hold to press',
     pressed: 'Pressed! (release)',
     distance: 'Distance',
+    cm: '{{n}} cm',
     angle: 'Angle',
     unpowered: 'No power',
   },

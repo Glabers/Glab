@@ -155,6 +155,13 @@ describe('live controls', () => {
     frames(400)
     expect(serial()).toHaveTextContent(/Distance cm: 19\.\d/)
   })
+
+  it('shows the distance unit in the page language', async () => {
+    await i18n.changeLanguage('he')
+    await mount('distance-alarm')
+    fireEvent.change(screen.getByRole('slider', { name: 'מרחק' }), { target: { value: '20' } })
+    expect(screen.getByText('20 ס״מ')).toBeInTheDocument()
+  })
 })
 
 describe('parts and 3D view', () => {
@@ -223,6 +230,8 @@ describe('parts and 3D view', () => {
     await mount(null)
     act(() => scene.handlers!.onHover({ kind: 'pin', ref: 'bb:7:c', info: { kind: 'bb', col: 7, row: 'c' } }))
     expect(screen.getByText('Breadboard C7')).toBeInTheDocument()
+    // Hover text changes with every mouse move; a live region would make screen readers chatter.
+    expect(screen.getByText('Breadboard C7').closest('[role="status"], [aria-live]')).toBeNull()
   })
 
   it('shows the missing-resistor warning for an LED wired straight to 5V', async () => {
