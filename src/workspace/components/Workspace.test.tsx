@@ -8,6 +8,7 @@ import { buildSaveFile } from '../fileio'
 import { createWorkspace, type Workspace as WorkspaceApi } from '../store'
 import { resetUi, uiStore } from '../uiStore'
 import type { ToolDef } from '../types'
+import { BottomDock } from './BottomDock'
 import { Workspace } from './Workspace'
 
 const tools: ToolDef[] = [
@@ -392,6 +393,27 @@ describe('bottom dock', () => {
     expect(uiStore.getState().dockMode).toBe('max')
     await user.click(screen.getByRole('button', { name: /Restore/ }))
     expect(uiStore.getState().dockMode).toBe('normal')
+  })
+
+  it('collapsed, the dock takes its header height, so a header wrapped onto two rows is not cut off', async () => {
+    const { user } = renderWorkspace()
+    const region = screen.getByRole('region', { name: 'Graph panel' })
+    expect(region.style.blockSize).not.toBe('')
+    await user.click(screen.getByRole('button', { name: 'Hide panel' }))
+    expect(region.style.blockSize).toBe('')
+  })
+
+  it('a lab can name the dock region; the default stays "Graph panel"', () => {
+    render(
+      <>
+        <BottomDock title="Plant" label="Plant view">
+          plant
+        </BottomDock>
+        <BottomDock title="Plots">plots</BottomDock>
+      </>,
+    )
+    expect(screen.getByRole('region', { name: 'Plant view' })).toHaveTextContent('plant')
+    expect(screen.getByRole('region', { name: 'Graph panel' })).toHaveTextContent('plots')
   })
 })
 

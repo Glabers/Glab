@@ -32,7 +32,8 @@ export interface WorkspaceProps<I extends WorkspaceItem> {
   renderInspector?: (item: I, ws: WorkspaceApi<I>) => ReactNode
   /** Extra content in the palette panel, under the tools. */
   paletteExtra?: ReactNode
-  dock?: { title: ReactNode; controls?: ReactNode; content: ReactNode }
+  /** `label` names the dock region for screen readers; default "Graph panel". */
+  dock?: { title: ReactNode; label?: string; controls?: ReactNode; content: ReactNode }
   legend?: ReactNode
   hoverReadout?: (item: I) => ReactNode
   toolbarExtra?: ReactNode
@@ -148,7 +149,7 @@ export function Workspace<I extends WorkspaceItem>({
         <div className="ws-center">
           <CanvasView ws={ws} animate={sim} onFirstLayout={onFirstLayout} legend={legend} hoverReadout={hoverReadout} onRedrawReady={onRedrawReady} />
           {dock && (
-            <BottomDock title={dock.title} controls={dock.controls}>
+            <BottomDock title={dock.title} label={dock.label} controls={dock.controls}>
               {dock.content}
             </BottomDock>
           )}

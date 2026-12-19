@@ -391,4 +391,10 @@ describe('plant dock', () => {
     await user.click(screen.getByRole('button', { name: 'Show panel' }))
     expect(screen.getByRole('img', { name: 'Plant simulation' })).toBeInTheDocument()
   })
+
+  it('the dock region is named for the plant, not as a graph panel', () => {
+    renderLab()
+    expect(screen.getByRole('region', { name: 'Plant view' })).toContainElement(screen.getByRole('img', { name: 'Plant simulation' }))
+    expect(screen.queryByRole('region', { name: 'Graph panel' })).toBeNull()
+  })
 })

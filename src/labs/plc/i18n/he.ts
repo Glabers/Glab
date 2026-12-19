@@ -74,6 +74,7 @@ export const he = {
   plantTitlePreset: 'הדמיית מתקן חי: {{name}}',
   autoSensors: 'חיישני הדמיה אוטומטיים (מיכל / מסוע)',
   plantCanvas: 'הדמיית המתקן',
+  plantRegion: 'תצוגת המתקן',
   ilTitle: 'קוד IL (Instruction List — IEC 61131-3)',
   ilIntro: 'תרגום אוטומטי מדיאגרמת הסולם הנוכחית:',
   ilCopy: 'העתק קוד',
