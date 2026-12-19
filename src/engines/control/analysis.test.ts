@@ -223,6 +223,46 @@ describe('Bode', () => {
   })
 })
 
+describe('review fixes: analysis', () => {
+  it('Bode phase with a long delay matches the exact value at w = 100 (no wrap error)', () => {
+    for (const td of [0.5, 1, 2]) {
+      const d = preset('time-delay')
+      const withTd = { ...d, blocks: d.blocks.map((b) => (b.type === 'delay' ? { ...b, td } : b)) }
+      const a = analyzeDiagram(withTd)
+      const w = a.bode!.omega.at(-1)!
+      expect(w).toBeCloseTo(100, 9)
+      // L = (1.4 s + 0.9)/s * 1/(0.7 s + 1) * e^(-s td)
+      const deg = 180 / Math.PI
+      const exact = Math.atan2(1.4 * w, 0.9) * deg - 90 - Math.atan(0.7 * w) * deg - w * td * deg
+      expect(a.bode!.phaseDeg.at(-1)!).toBeCloseTo(exact, 6)
+    }
+  })
+
+  it('keeps every pole of a high-order loop with small time constants', () => {
+    const tau = 0.001
+    const a = analyzeDiagram(unityLoop([1, 2, 3, 4, 5].map((i) => createBlock('firstorder', `p${i}`, { k: 1, tau }))))
+    expect(a.poles).toHaveLength(5)
+    // (tau s + 1)^5 = -1  ->  s = (-1 + e^{j pi (2k+1)/5}) / tau
+    const expected = [0, 1, 2, 3, 4].map((k) => ({
+      re: (-1 + Math.cos((Math.PI * (2 * k + 1)) / 5)) / tau,
+      im: Math.sin((Math.PI * (2 * k + 1)) / 5) / tau,
+    }))
+    for (const e of expected) expect(a.poles.some((p) => Math.hypot(p.re - e.re, p.im - e.im) < 1e-6 / tau)).toBe(true)
+  })
+
+  it('a repeated pole pair on the jw axis is unstable, a simple one marginal', () => {
+    const chain = (denStr: string) =>
+      dia(
+        [createBlock('step', 'r'), createBlock('tf', 'g', { numStr: '1', denStr }), createBlock('scope', 'y')],
+        [['r', 'g'], ['g', 'y']],
+      )
+    expect(analyzeDiagram(chain('1 0 2 0 1')).stability).toBe('unstable') // (s^2+1)^2
+    expect(analyzeDiagram(chain('1 0 0')).stability).toBe('unstable') // s^2
+    expect(analyzeDiagram(chain('1 0 1')).stability).toBe('marginal')
+    expect(analyzeDiagram(chain('1 0')).stability).toBe('marginal')
+  })
+})
+
 describe('linearised analysis', () => {
   it('flags saturation and relay blocks that the analysis takes as unit gain', () => {
     const a = analyzeDiagram(preset('saturation-integrator'))

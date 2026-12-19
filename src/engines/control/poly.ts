@@ -1,19 +1,31 @@
 import type { Complex, Poly, Rational } from './types.ts'
 
-const EPS = 1e-12
+/** Sums that cancel to below this fraction of their parts are rounding noise, taken as exact zero. */
+const CANCEL_TOL = 1e-13
 
-/** Drops leading zero coefficients; never returns an empty array. */
+/**
+ * Drops leading exact-zero coefficients; never returns an empty array. Small coefficients are
+ * real (e.g. tau^5 = 1e-15 for five fast poles), so only true zeros are removed.
+ */
 export function polyClean(p: readonly number[]): Poly {
   let i = 0
-  while (i < p.length - 1 && Math.abs(p[i]) < EPS) i++
+  while (i < p.length - 1 && p[i] === 0) i++
   return p.length ? p.slice(i) : [0]
 }
 
 export function polyAdd(a: readonly number[], b: readonly number[]): Poly {
   const n = Math.max(a.length, b.length)
   const out = new Array<number>(n).fill(0)
-  for (let i = 0; i < a.length; i++) out[n - a.length + i] += a[i]
-  for (let i = 0; i < b.length; i++) out[n - b.length + i] += b[i]
+  const mag = new Array<number>(n).fill(0)
+  for (let i = 0; i < a.length; i++) {
+    out[n - a.length + i] += a[i]
+    mag[n - a.length + i] += Math.abs(a[i])
+  }
+  for (let i = 0; i < b.length; i++) {
+    out[n - b.length + i] += b[i]
+    mag[n - b.length + i] += Math.abs(b[i])
+  }
+  for (let i = 0; i < n; i++) if (Math.abs(out[i]) <= CANCEL_TOL * mag[i]) out[i] = 0
   return polyClean(out)
 }
 
@@ -38,7 +50,7 @@ export function polyDegree(p: readonly number[]): number {
 }
 
 export function polyIsZero(p: readonly number[]): boolean {
-  return p.every((c) => Math.abs(c) < EPS)
+  return p.every((c) => c === 0)
 }
 
 /** Evaluates p at the complex point s (Horner). */
@@ -80,7 +92,7 @@ export function ratNormalize(r: Rational): Rational {
   const num = polyClean(r.num)
   const den = polyClean(r.den)
   const lead = den[0]
-  if (Math.abs(lead) < EPS) return { num, den }
+  if (lead === 0) return { num, den }
   return { num: num.map((v) => v / lead), den: den.map((v) => v / lead) }
 }
 
