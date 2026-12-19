@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { control } from '../../engines'
 import i18n from '../../i18n'
-import { createWorkspace, SELECT_TOOL, type WorkspaceApi } from '../../workspace'
+import { createWorkspace, SELECT_TOOL, ui, type WorkspaceApi } from '../../workspace'
 import { resetUi } from '../../workspace/uiStore'
 import { controlAdapter } from './adapter'
 import { ControlLab } from './ControlLab'
@@ -20,8 +20,8 @@ const toScreen = (x: number, y: number) => ({ clientX: x + 400, clientY: y + 300
 function renderLab(items: ControlItem[]) {
   const ws = createWorkspace(controlAdapter, { initialItems: items })
   const router = createMemoryRouter([{ path: '/control', element: <ControlLab ws={ws} /> }], { initialEntries: ['/control'] })
-  render(<RouterProvider router={router} />)
-  return { ws, user: userEvent.setup() }
+  const { unmount } = render(<RouterProvider router={router} />)
+  return { ws, user: userEvent.setup(), unmount }
 }
 
 let n = 0
@@ -270,6 +270,43 @@ describe('dock', () => {
 })
 
 describe('live mode', () => {
+  it('the frame loop follows pause and speed and stops when the lab unmounts', async () => {
+    const queue = new Map<number, FrameRequestCallback>()
+    let nextId = 0
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => (queue.set(++nextId, cb), nextId))
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => void queue.delete(id))
+    const frame = (now: number) =>
+      act(() => {
+        const due = [...queue.values()]
+        queue.clear()
+        for (const cb of due) cb(now)
+      })
+    try {
+      const { user, unmount } = renderLab(preset('p-first-order'))
+      await user.click(screen.getByRole('button', { name: 'Live mode' }))
+      const time = () => liveSim()!.time
+      frame(1000)
+      expect(time()).toBe(0)
+      frame(1100)
+      expect(time()).toBeCloseTo(0.1, 2)
+      act(() => ui.setSpeed(2))
+      frame(1200)
+      expect(time()).toBeCloseTo(0.3, 2)
+      act(() => ui.togglePlay())
+      frame(1300)
+      expect(time()).toBeCloseTo(0.3, 2)
+      act(() => ui.togglePlay())
+      frame(1400)
+      expect(time()).toBeCloseTo(0.5, 2)
+      unmount()
+      frame(1500)
+      frame(1600)
+      expect(time()).toBeCloseTo(0.5, 2)
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
   it('live on shows step and disturbance buttons; flipping the step drives the reference to 0', async () => {
     const { user } = renderLab(preset('p-first-order'))
     expect(screen.queryByRole('button', { name: 'Flip step (0↔1)' })).toBeNull()
