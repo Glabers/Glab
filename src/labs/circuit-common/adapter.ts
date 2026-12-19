@@ -1,5 +1,6 @@
 import { createWorkspace, type LabAdapter, type WorkspaceApi } from '../../workspace'
 import { drawPart } from './draw'
+import { drawPress } from './dragToDraw'
 import { activatePart, createPart, parseParts, partBounds, partHit, rotatePart, translatePart, type Part } from './geometry'
 import type { CircuitRuntime } from './runtime'
 
@@ -16,6 +17,7 @@ export function createCircuitAdapter(labId: 'analog' | 'digital', rt: CircuitRun
     withIds: (p, id) => ({ ...p, id }),
     create: createPart,
     activate: activatePart,
+    press: drawPress,
     draw: (ctx, p, info) => {
       // Values and units read left to right; the canvas would otherwise inherit the page's RTL.
       const dir = ctx.direction

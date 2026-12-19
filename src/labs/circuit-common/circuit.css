@@ -1,8 +1,3 @@
-/* The wrapper only exists to catch pointer events first; it adds no box of its own. */
-.circuit-lab {
-  display: contents;
-}
-
 .circuit-wide {
   inline-size: 100%;
   margin-block-end: 6px;
