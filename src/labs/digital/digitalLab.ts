@@ -1,7 +1,6 @@
 import { circuit } from '../../engines'
-import { createWorkspace, type ToolDef } from '../../workspace'
-import { createCircuitAdapter } from '../circuit-common/adapter'
-import type { Part } from '../circuit-common/geometry'
+import type { ToolDef } from '../../workspace'
+import { createCircuitWorkspace } from '../circuit-common/adapter'
 import type { CircuitT } from '../circuit-common/i18n'
 import { CircuitRuntime } from '../circuit-common/runtime'
 
@@ -9,9 +8,7 @@ import { CircuitRuntime } from '../circuit-common/runtime'
 export const digitalRuntime = new CircuitRuntime({ analyzer: true })
 // Opens on the first preset, as the prototype did.
 const FIRST = circuit.DIGITAL_PRESETS[0]
-export const digitalWs = createWorkspace<Part>(createCircuitAdapter('digital', digitalRuntime), {
-  initialItems: circuit.buildPresetParts(FIRST),
-})
+export const digitalWs = createCircuitWorkspace('digital', digitalRuntime, circuit.buildPresetParts(FIRST))
 digitalWs.setPreset(FIRST.id)
 
 // The prototype's L/A/S/D picked analog parts on this tab; only keys for tools in this palette are kept.

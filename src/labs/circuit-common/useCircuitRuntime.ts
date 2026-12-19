@@ -5,7 +5,7 @@ import type { CircuitRuntime } from './runtime'
 
 /**
  * Drives the lab's simulation while the lab is on screen: follows the board, steps once per animation frame
- * while running, and resets on the reset button and when the board is replaced (preset, file load, blank board).
+ * while running, and resets on the reset button and when a preset is loaded.
  */
 export function useCircuitLoop(ws: WorkspaceApi<Part>, rt: CircuitRuntime, redraw: () => void) {
   const running = useUi((s) => s.running)
@@ -23,13 +23,6 @@ export function useCircuitLoop(ws: WorkspaceApi<Part>, rt: CircuitRuntime, redra
       if (s.history.present !== prev.history.present) rt.setParts(s.history.present.items)
       if (s.presetId !== prev.presetId && s.presetId) rt.restart()
     })
-    // Load and blank board only reach the lab through setItems, so wrap it while the lab is open.
-    const setItems = ws.setItems
-    ws.setItems = (items, opts) => {
-      const ok = setItems(items, opts)
-      if (ok) rt.restart()
-      return ok
-    }
     const unsubRt = rt.subscribe(redraw)
     let last = performance.now()
     let raf = requestAnimationFrame(function frame(now: number) {
@@ -40,7 +33,6 @@ export function useCircuitLoop(ws: WorkspaceApi<Part>, rt: CircuitRuntime, redra
     })
     return () => {
       cancelAnimationFrame(raf)
-      ws.setItems = setItems
       unsub()
       unsubRt()
     }

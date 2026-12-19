@@ -1,7 +1,6 @@
 import { circuit } from '../../engines'
-import { createWorkspace, type ToolDef } from '../../workspace'
-import { createCircuitAdapter } from '../circuit-common/adapter'
-import type { Part } from '../circuit-common/geometry'
+import type { ToolDef } from '../../workspace'
+import { createCircuitWorkspace } from '../circuit-common/adapter'
 import type { CircuitT } from '../circuit-common/i18n'
 import { CircuitRuntime } from '../circuit-common/runtime'
 
@@ -9,9 +8,7 @@ import { CircuitRuntime } from '../circuit-common/runtime'
 export const analogRuntime = new CircuitRuntime({ scope: true })
 // Opens on the first preset, as the prototype did.
 const FIRST = circuit.ANALOG_PRESETS[0]
-export const analogWs = createWorkspace<Part>(createCircuitAdapter('analog', analogRuntime), {
-  initialItems: circuit.buildPresetParts(FIRST),
-})
+export const analogWs = createCircuitWorkspace('analog', analogRuntime, circuit.buildPresetParts(FIRST))
 analogWs.setPreset(FIRST.id)
 
 const PALETTE: { group: 'basic' | 'passive' | 'semi'; items: [string, string, string?][] }[] = [
