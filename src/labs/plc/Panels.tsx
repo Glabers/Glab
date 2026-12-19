@@ -73,7 +73,7 @@ export function PaletteContent() {
   const selectId = useId()
 
   const instButton = (type: plc.ContactType | plc.OutputType) => (
-    <button key={type} type="button" className="ws-tool plc-inst" onClick={() => applyInstruction(type)}>
+    <button key={type} type="button" className="ws-btn ws-tool plc-inst" onClick={() => applyInstruction(type)}>
       <span className="mono plc-inst-icon" aria-hidden="true">
         {INST_ICON[type]}
       </span>

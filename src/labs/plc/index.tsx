@@ -43,6 +43,18 @@ function isTyping(target: EventTarget | null) {
   return el.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName)
 }
 
+/** Its own component: the scan count changes every 50 ms and shouldn't re-render the whole lab. */
+function StatusBadge() {
+  const { t } = useTranslation('plc')
+  const running = useStore(runtimeStore, (s) => s.running)
+  const scanCount = useStore(runtimeStore, (s) => s.state.scanCount)
+  return (
+    <span className={`plc-badge mono${running ? ' is-run' : ''}`} role="status" data-testid="plc-badge">
+      {t('badge', { state: running ? '● RUN' : '■ STOP', count: scanCount })}
+    </span>
+  )
+}
+
 export default function PlcLab() {
   const { t } = useTranslation('plc')
   const narrow = useSyncExternalStore(subscribeNarrow, isNarrow)
@@ -50,7 +62,6 @@ export default function PlcLab() {
   const inspectorOpen = useUi((s) => s.inspectorOpen)
   const toasts = useUi((s) => s.toasts)
   const running = useStore(runtimeStore, (s) => s.running)
-  const scanCount = useStore(runtimeStore, (s) => s.state.scanCount)
   const canUndo = useWorkspace(ws, (s) => s.history.past.length > 0)
   const canRedo = useWorkspace(ws, (s) => s.history.future.length > 0)
   const doc = useWorkspace(ws, (s) => s.history.present)
@@ -125,13 +136,7 @@ export default function PlcLab() {
               showToast(t('toast.memoryReset'))
             }}
           />
-          <span
-            className={`plc-badge mono${running ? ' is-run' : ''}`}
-            role="status"
-            data-testid="plc-badge"
-          >
-            {t('badge', { state: running ? '● RUN' : '■ STOP', count: scanCount })}
-          </span>
+          <StatusBadge />
         </div>
         <div className="ws-group">
           <Btn icon="➕" label={t('addRung')} tone="cyan" onClick={addRung} />

@@ -3,6 +3,11 @@
   inline-size: 270px;
 }
 
+/* Contains the phone toolbar's absolutely positioned hidden labels, which otherwise widen the page. */
+.plc .ws-toolbar {
+  position: relative;
+}
+
 .plc-badge {
   padding: 3px 8px;
   border: 1px solid var(--amber);
@@ -47,6 +52,7 @@
 .plc-rung-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
   margin-bottom: 6px;
   font-size: 11px;
@@ -65,9 +71,7 @@
 }
 
 .plc-rung-comment {
-  flex: 1;
   min-inline-size: 0;
-  text-align: end;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

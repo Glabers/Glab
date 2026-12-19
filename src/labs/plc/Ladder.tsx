@@ -55,7 +55,7 @@ function ContactCell({ cell, liveIn, liveOut, selected, label, onSelect }: CellP
 
 /** Live ladder: rungs of 4 contacts + output, OR branches below, power flow from the last scan. */
 export function Ladder() {
-  const { t } = useTranslation('plc')
+  const { t, i18n } = useTranslation('plc')
   const doc = useWorkspace(ws, (s) => s.history.present)
   const program = programOf(doc)
   const sel = resolveSelection(program, useStore(selectionStore))
@@ -74,9 +74,9 @@ export function Ladder() {
           const isSel = (zone: Selection['zone']) => sel.rung === ri && sel.zone === zone
           return (
             <li key={r.id} className="plc-rung">
-              <div className="plc-rung-head">
+              <div className="plc-rung-head" dir={i18n.dir()}>
                 <span className="plc-rung-num">RUNG {pad3(ri)}</span>
-                <span className="plc-rung-comment" dir="auto">
+                <span className="plc-rung-comment">
                   {r.comment}
                 </span>
               </div>
