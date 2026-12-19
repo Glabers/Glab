@@ -133,6 +133,7 @@ class Checker {
     this.ctx.maxSlot = this.ctx.nextSlot
     this.scopes.push(scope)
     for (const s of f.body!.body) this.stmt(s)
+    markSus(f.body!)
     this.scopes.pop()
     f.frameSize = this.ctx.maxSlot
     this.ctx = null
@@ -669,6 +670,52 @@ class Checker {
         return undefined
     }
   }
+}
+
+/**
+ * Marks statements that may pause: loops (they yield to keep time moving) and anything calling a
+ * user function or a blocking built-in. The rest run without a generator, which is much cheaper.
+ */
+function markSus(s: Stmt): boolean {
+  let sus: boolean
+  switch (s.k) {
+    case 'block':
+    case 'switch': {
+      const inner = s.body.map(markSus).some(Boolean)
+      sus = inner || (s.k === 'switch' && !!s.e.sus)
+      break
+    }
+    case 'decl':
+      sus = s.decls.some((d) => !!d.init && initSus(d.init))
+      break
+    case 'expr':
+      sus = !!s.e.sus
+      break
+    case 'if': {
+      const a = markSus(s.then)
+      const b = s.else ? markSus(s.else) : false
+      sus = !!s.c.sus || a || b
+      break
+    }
+    case 'while':
+    case 'do':
+    case 'for':
+      if (s.k === 'for' && s.init) markSus(s.init)
+      markSus(s.body)
+      sus = true
+      break
+    case 'return':
+      sus = !!s.e?.sus
+      break
+    default:
+      sus = false
+  }
+  s.sus = sus
+  return sus
+}
+
+function initSus(e: Expr): boolean {
+  return e.k === 'init' ? e.items.some(initSus) : !!e.sus
 }
 
 function isCharArray(t: Type): boolean {

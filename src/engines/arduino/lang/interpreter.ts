@@ -122,10 +122,61 @@ export class Interpreter {
 
   private *execBlock(body: Stmt[], f: Frame): Gen<number> {
     for (const s of body) {
-      const r = yield* this.exec(s, f)
+      const r = s.sus ? yield* this.exec(s, f) : this.execSync(s, f)
       if (r !== NORMAL) return r
     }
     return NORMAL
+  }
+
+  /** Runs a statement that cannot pause (no loop, no user call, no blocking built-in). */
+  private execSync(s: Stmt, f: Frame): number {
+    this.ops++
+    switch (s.k) {
+      case 'block':
+        for (const c of s.body) {
+          const r = this.execSync(c, f)
+          if (r !== NORMAL) return r
+        }
+        return NORMAL
+      case 'expr':
+        this.now += this.c.statementUs
+        this.ev(s.e, f)
+        return NORMAL
+      case 'decl':
+        this.now += this.c.statementUs
+        completed(this.execDecl(s, f))
+        return NORMAL
+      case 'if':
+        this.now += this.c.statementUs
+        if (this.ev(s.c, f) !== 0) return this.execSync(s.then, f)
+        return s.else ? this.execSync(s.else, f) : NORMAL
+      case 'switch': {
+        this.now += this.c.statementUs
+        const start = s.labels!.get(conv(this.ev(s.e, f) as number, promote(s.e.ty!))) ?? s.defaultAt
+        if (start === undefined) return NORMAL
+        for (let i = start; i < s.body.length; i++) {
+          const st = s.body[i]
+          if (st.k === 'case') continue
+          const r = this.execSync(st, f)
+          if (r === BREAK) return NORMAL
+          if (r !== NORMAL) return r
+        }
+        return NORMAL
+      }
+      case 'return':
+        this.now += this.c.statementUs
+        this.retVal = s.e ? this.convertTo(this.ev(s.e, f), s.e.ty!, f.ret) : undefined
+        return RETURN
+      case 'break':
+        return BREAK
+      case 'continue':
+        return CONTINUE
+      case 'case':
+      case 'empty':
+        return NORMAL
+      default:
+        return completed(this.exec(s, f))
+    }
   }
 
   private *exec(s: Stmt, f: Frame): Gen<number> {
@@ -145,8 +196,8 @@ export class Interpreter {
       case 'if': {
         this.now += this.c.statementUs
         const c = s.c.sus ? yield* this.evg(s.c, f) : this.ev(s.c, f)
-        if (c !== 0) return yield* this.exec(s.then, f)
-        if (s.else) return yield* this.exec(s.else, f)
+        if (c !== 0) return s.then.sus ? yield* this.exec(s.then, f) : this.execSync(s.then, f)
+        if (s.else) return s.else.sus ? yield* this.exec(s.else, f) : this.execSync(s.else, f)
         return NORMAL
       }
       case 'while':
@@ -155,13 +206,13 @@ export class Interpreter {
           if (this.shouldYield()) yield
           const c = s.c.sus ? yield* this.evg(s.c, f) : this.ev(s.c, f)
           if (c === 0) return NORMAL
-          const r = yield* this.exec(s.body, f)
+          const r = s.body.sus ? yield* this.exec(s.body, f) : this.execSync(s.body, f)
           if (r === BREAK) return NORMAL
           if (r === RETURN) return r
         }
       case 'do':
         while (true) {
-          const r = yield* this.exec(s.body, f)
+          const r = s.body.sus ? yield* this.exec(s.body, f) : this.execSync(s.body, f)
           if (r === BREAK) return NORMAL
           if (r === RETURN) return r
           this.now += this.c.statementUs
@@ -178,7 +229,7 @@ export class Interpreter {
             const c = s.c.sus ? yield* this.evg(s.c, f) : this.ev(s.c, f)
             if (c === 0) return NORMAL
           }
-          const r = yield* this.exec(s.body, f)
+          const r = s.body.sus ? yield* this.exec(s.body, f) : this.execSync(s.body, f)
           if (r === BREAK) return NORMAL
           if (r === RETURN) return r
           if (s.step) {
@@ -195,7 +246,7 @@ export class Interpreter {
         for (let i = start; i < s.body.length; i++) {
           const st = s.body[i]
           if (st.k === 'case') continue
-          const r = yield* this.exec(st, f)
+          const r = st.sus ? yield* this.exec(st, f) : this.execSync(st, f)
           if (r === BREAK) return NORMAL
           if (r !== NORMAL) return r
         }
@@ -761,6 +812,13 @@ export class Interpreter {
     if (this.shouldYield()) yield
     return bytes.length
   }
+}
+
+/** Runs a generator that is known not to pause and returns its result. */
+function completed<T>(g: Gen<T>): T {
+  const r = g.next()
+  if (!r.done) throw new Error('internal error: a statement marked as non-pausing paused')
+  return r.value
 }
 
 function primAt(t: Type): Prim {
