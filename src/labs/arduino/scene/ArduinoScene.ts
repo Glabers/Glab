@@ -1,6 +1,5 @@
 import {
   AdditiveBlending,
-  Box3,
   Box3Helper,
   BoxGeometry,
   CanvasTexture,
@@ -33,6 +32,7 @@ import {
   type Object3D,
   type Texture,
 } from 'three'
+import { partBox } from './bounds'
 import { arduino } from '../../../engines'
 import {
   BB_DEPTH,
@@ -520,12 +520,7 @@ export class ArduinoScene {
     for (const id of this.selection) {
       const view = this.parts.get(id)
       if (!view) continue
-      // Meshes only: the LED glow sprite is much larger than the part.
-      const box = new Box3()
-      view.group.traverse((o) => {
-        if (o instanceof Mesh) box.expandByObject(o)
-      })
-      box.expandByScalar(0.08)
+      const box = partBox(view.group, 0.08)
       this.highlight = new Box3Helper(box, SELECT_COLOR)
       this.scene.add(this.highlight)
     }
