@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { generateIL } from './il.ts'
 import { PRESETS, presetProgram } from './presets.ts'
 import { rung } from './testUtils.ts'
+import type { Contact } from './program.ts'
 
 describe('IL export', () => {
   it('writes the seal-in preset as LD / OR / ANDN / ST', () => {
@@ -41,6 +42,33 @@ describe('IL export', () => {
     ])
     expect(traffic).toContain('  TON   T2, PT:=T#1.5s')
     expect(generateIL(presetProgram(PRESETS[3], 'en'))).toContain('  CTU   C0, PV:=5')
+  })
+
+  it('writes branch cells: edge notes, a wire as OR TRUE, and series cells as a group', () => {
+    const coil = { type: 'COIL', tag: 'Q0.0', pt: 2, pv: 5 } as const
+    const il = (cells: Contact[]) =>
+      generateIL({ rungs: [rung([{ type: 'NO', tag: 'I0.0' }], coil, [{ fromCol: 0, toCol: 0, cells }])] })
+        .split('\n')
+        .slice(4, -1)
+    expect(il([{ type: 'P', tag: 'I0.5' }])).toEqual(['  OR    I0.5  (* RISING *)'])
+    expect(il([{ type: 'N', tag: 'I0.6' }])).toEqual(['  OR    I0.6  (* FALLING *)'])
+    expect(il([{ type: 'EMPTY', tag: 'I0.4' }])).toEqual(['  OR    TRUE'])
+    expect(il([{ type: 'EMPTY', tag: 'I0.4' }, { type: 'NC', tag: 'M0.0' }, { type: 'EMPTY', tag: '' }])).toEqual([
+      '  ORN   M0.0',
+    ])
+    expect(il([{ type: 'NC', tag: 'I0.1' }, { type: 'P', tag: 'M0.2' }])).toEqual([
+      '  OR(',
+      '  LDN   I0.1',
+      '  AND   M0.2  (* RISING *)',
+      '  )',
+    ])
+  })
+
+  it('escapes comment delimiters inside a rung comment', () => {
+    const il = generateIL({
+      rungs: [{ ...rung([{ type: 'NO', tag: 'I0.0' }], { type: 'COIL', tag: 'Q0.0', pt: 2, pv: 5 }), comment: 'a *) b (* c' }],
+    })
+    expect(il.split('\n')[2]).toBe('(* RUNG 000: a * ) b ( * c *)')
   })
 
   it('writes edge contacts, wires, NCOIL and TOF', () => {
