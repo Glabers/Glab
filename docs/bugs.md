@@ -1,6 +1,10 @@
-# Bugs found in the browser pass
+# Known bugs (for review before fixing)
 
-Browser pass on `dev` at 646bbad (Vite dev server), at phone width 390×844 and desktop 1440×900, Hebrew in full and English as a spot-check. Every bug was reproduced twice from a fresh load unless it says "seen once". Documented choices in `docs/decisions.md` are not listed.
+Found by the final browser pass and the final code review of PR #2. Nothing here is fixed yet.
+
+- **Browser pass:** run on `dev` at 646bbad (Vite dev server), at phone width 390×844 and desktop 1440×900, with Hebrew checked in full and English spot-checked. Every bug was reproduced twice from a fresh load unless it says "seen once".
+- **Review:** rows marked "(not reproduced)" were found by reading the code and were not run in a browser.
+- **Not listed:** documented choices in `docs/decisions.md`.
 
 ## Analog
 
@@ -33,12 +37,14 @@ None found.
 | # | Bug | Repro steps | Expected vs observed | Severity | Where found |
 |---|-----|-------------|----------------------|----------|-------------|
 | R1 | In English the preset sketch comments stay Hebrew | Desktop 1440, English (switch the language, or set it and reload), Arduino. Look at the code editor on a fresh load, or after loading any preset. | Expected: comments in English, or a documented decision that keeps them in Hebrew (decision 3.15 covers PLC rung comments only). Observed: Hebrew comments, for example the first line "// פרויקט 1: הבהוב לד אדום דרך נגד 220 אוהם". | minor | browser pass |
+| R2 | The 3D camera goes back to its start position after switching tabs (not reproduced) | Open Arduino 3D, orbit or zoom the camera, open Analog, come back to Arduino 3D. | Expected: the camera stays where you left it (spec S1). Observed in code: the camera lives in the 3D scene, which is rebuilt on every visit (`src/labs/arduino/components/Viewport.tsx:68`). The board, code and Serial output do survive. | minor | review |
 
 ## Shared
 
 | # | Bug | Repro steps | Expected vs observed | Severity | Where found |
 |---|-----|-------------|----------------------|----------|-------------|
 | S1 | A browser set to English opens the app in English, not Hebrew | Fresh profile with no stored language and the browser language set to English (en-US, he), desktop 1440. Open the app. | Expected: Hebrew and RTL, the default language. Observed: English and LTR. The language detector reads the browser language and stores "en-US" in `glab.lang`, so it stays English on later visits too. | major | browser pass |
+| S2 | A file handed to another lab is dropped if that lab takes more than 10 s to load (not reproduced) | On a slow connection, open Analog and use 📂 Load on a digital or PLC save file; the app switches tabs while that lab's code is still downloading. | Expected: the file loads once the lab appears. Observed in code: the hand-over expires after 10 s (`src/workspace/fileio.ts:6`); if the lab appears later, nothing loads and no error shows. | minor | review |
 
 ## Not covered by the browser pass
 
