@@ -26,12 +26,13 @@ interface Props<I extends WorkspaceItem> {
   cmd: Commands
   sim: boolean
   flow: boolean
+  electronFlow: boolean
   narrow: boolean
   onLoadClick: () => void
   extra?: ReactNode
 }
 
-export function Toolbar<I extends WorkspaceItem>({ ws, cmd, sim, flow, narrow, onLoadClick, extra }: Props<I>) {
+export function Toolbar<I extends WorkspaceItem>({ ws, cmd, sim, flow, electronFlow: showElectronToggle, narrow, onLoadClick, extra }: Props<I>) {
   const { t } = useTranslation()
   const running = useUi((s) => s.running)
   const speed = useUi((s) => s.speed)
@@ -86,12 +87,14 @@ export function Toolbar<I extends WorkspaceItem>({ ws, cmd, sim, flow, narrow, o
                 tone={showFlow ? 'amber' : undefined}
                 onClick={ui.toggleFlow}
               />
-              <button type="button" className="ws-btn ws-btn-cyan" title={t('workspace.flowDirTitle')} onClick={cmd.toggleElectronFlow}>
-                <bdi className="ltr" aria-hidden="true">
-                  {electronFlow ? '-→+' : '+→-'}
-                </bdi>
-                <span className="ws-btn-label">{electronFlow ? t('workspace.flowElectron') : t('workspace.flowConventional')}</span>
-              </button>
+              {showElectronToggle && (
+                <button type="button" className="ws-btn ws-btn-cyan" title={t('workspace.flowDirTitle')} onClick={cmd.toggleElectronFlow}>
+                  <bdi className="ltr" aria-hidden="true">
+                    {electronFlow ? '-→+' : '+→-'}
+                  </bdi>
+                  <span className="ws-btn-label">{electronFlow ? t('workspace.flowElectron') : t('workspace.flowConventional')}</span>
+                </button>
+              )}
             </>
           )}
         </div>

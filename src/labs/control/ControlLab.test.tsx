@@ -170,6 +170,19 @@ describe('connecting blocks', () => {
 })
 
 describe('inspector', () => {
+  it.each([
+    ['en', 'Flip', 'Flip the block (input ↔ output)'],
+    ['he', 'היפוך', 'היפוך הבלוק (כניסה ↔ מוצא)'],
+  ] as const)('%s: the rotate button and the R help say "flip", and the button flips the block', async (lang, label, help) => {
+    await i18n.changeLanguage(lang)
+    const { ws, user } = renderLab(preset('p-first-order'))
+    act(() => ws.setSelection(new Set([find(ws, 'gain').id])))
+    expect(screen.queryByRole('button', { name: lang === 'en' ? 'Rotate' : 'סובב' })).toBeNull()
+    expect(screen.getByText(help)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: label }))
+    expect(find(ws, 'gain').flip).toBe(true)
+  })
+
   it('editing a field changes the block and the transfer function', async () => {
     const { ws, user } = renderLab(preset('p-first-order'))
     const g = find(ws, 'gain')
@@ -329,6 +342,15 @@ describe('dock', () => {
     renderLab(preset('p-first-order'))
     expect(screen.getByRole('slider', { name: 'K' })).toHaveValue('3')
     expect(screen.queryByRole('slider', { name: 'Kp' })).toBeNull()
+  })
+})
+
+describe('toolbar', () => {
+  it('shows the flow toggle but not the electron-flow toggle, which means nothing for block diagrams', () => {
+    renderLab(preset('p-first-order'))
+    expect(screen.getByRole('button', { name: 'Flow: on' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Conventional' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Electrons' })).toBeNull()
   })
 })
 

@@ -9,7 +9,7 @@ import { createWorkspace, type Workspace as WorkspaceApi } from '../store'
 import { resetUi, uiStore } from '../uiStore'
 import type { ToolDef } from '../types'
 import { BottomDock } from './BottomDock'
-import { Workspace } from './Workspace'
+import { Workspace, type WorkspaceProps } from './Workspace'
 
 const tools: ToolDef[] = [
   { id: 'block', icon: '▭', label: 'Block', key: 'KeyB' },
@@ -487,6 +487,47 @@ describe('save and load', () => {
     expect(router.state.location.pathname).toBe('/digital')
     expect(digital.doc().items.map((it) => it.id)).toEqual(['node_7'])
     expect(ws.doc().items).toHaveLength(5)
+  })
+})
+
+describe('per-lab toolbar and inspector options', () => {
+  function renderWith(props: Partial<WorkspaceProps<DemoItem>>) {
+    const ws = createWorkspace(demoAdapter, { initialItems: demoBoard() })
+    const router = createMemoryRouter([{ path: '/analog', element: <Workspace ws={ws} title="Analog" sim flow {...props} /> }], {
+      initialEntries: ['/analog'],
+    })
+    render(<RouterProvider router={router} />)
+    act(() => ws.setSelection(new Set([ws.doc().items[0].id])))
+    return ws
+  }
+
+  it('the rotate button and its R help text can be renamed by the lab', () => {
+    const ws = renderWith({ rotate: { label: 'Flip', help: 'Flip the block' } })
+    const flip = screen.getByRole('button', { name: 'Flip', hidden: true })
+    expect(screen.queryByRole('button', { name: 'Rotate', hidden: true })).toBeNull()
+    expect(screen.getByText('Flip the block')).toBeInTheDocument()
+    expect(screen.queryByText('Rotate 90°')).toBeNull()
+    const before = ws.doc()
+    fireEvent.click(flip)
+    expect(ws.doc()).not.toBe(before)
+  })
+
+  it('without an override the rotate button and help keep their names', () => {
+    renderWith({})
+    expect(screen.getByRole('button', { name: 'Rotate', hidden: true })).toBeInTheDocument()
+    expect(screen.getByText('Rotate 90°')).toBeInTheDocument()
+  })
+
+  it('a lab can hide the electron-flow toggle and keep the flow toggle', () => {
+    renderWith({ electronFlow: false })
+    expect(screen.getByRole('button', { name: 'Flow: on' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Conventional' })).toBeNull()
+  })
+
+  it('both flow toggles show by default with flow', () => {
+    renderWith({})
+    expect(screen.getByRole('button', { name: 'Flow: on' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Conventional' })).toBeInTheDocument()
   })
 })
 

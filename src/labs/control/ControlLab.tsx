@@ -112,6 +112,7 @@ export function ControlLab({ ws }: Props) {
       })),
     [lang, ws],
   )
+  const rotate = useMemo(() => ({ label: t('flip.button'), help: t('flip.help') }), [t])
 
   return (
     <div ref={rootRef} className="ctl-root">
@@ -122,6 +123,8 @@ export function ControlLab({ ws }: Props) {
         tools={tools}
         sim
         flow
+        electronFlow={false}
+        rotate={rotate}
         presets={presets}
         renderInspector={(item, w) => <Inspector key={item.id} item={item} ws={w} />}
         dock={{ title: t('dock.title'), controls: <PlotTabs />, content: <DockContent ws={ws} /> }}

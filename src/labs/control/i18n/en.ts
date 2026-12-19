@@ -68,6 +68,10 @@ export const en: Messages = {
     inputs: 'Switch 2 / 3 inputs (now {{count}})',
   },
   flipHint: 'R or ⟳ mirrors the block horizontally (input ↔ output).',
+  flip: {
+    button: 'Flip',
+    help: 'Flip the block (input ↔ output)',
+  },
   conn: {
     title: 'Signal line',
     from: 'From {{from}} to {{to}}, input {{port}}',
