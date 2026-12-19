@@ -39,7 +39,8 @@ export const he = {
   clearTitle: 'נקה את המטריצה',
   close: 'סגור',
   partsHeading: 'ספריית רכיבים',
-  codeHeading: 'עורך קוד Arduino C++',
+  // The left-to-right mark keeps "++" after "C" in right-to-left text.
+  codeHeading: 'עורך קוד Arduino C++\u200E',
   presets: 'פרויקטי ארדואינו מוכנים',
   presetNone: 'לוח חופשי',
   theoryHeading: 'מעבדת Arduino 3D',

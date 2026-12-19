@@ -1,5 +1,10 @@
 /* Arduino 3D lab. Builds on the workspace classes (ws-*); logical properties so it mirrors with <html dir>. */
 
+/* The phone toolbar hides labels with position: absolute; without this they escape its scroll box and widen the page. */
+.ard-toolbar {
+  position: relative;
+}
+
 .ard-swatches {
   display: flex;
   align-items: center;

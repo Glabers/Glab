@@ -77,7 +77,7 @@ export interface SceneHandlers {
 const CAMERA_HOME = { yaw: 0.26, pitch: 0.72, dist: 14.5, target: new Vector3(0.2, 0, 0) }
 const DRAG_PX = 4
 const MIN_DIST = 6
-const MAX_DIST = 34
+const MAX_DIST = 40
 /** Half the bench width (Uno + breadboard) the home view keeps in frame. */
 const BENCH_HALF_WIDTH = 8.2
 const LED_COLORS: Record<string, number> = { led_red: 0xef4444, led_green: 0x22c55e, led_yellow: 0xeab308, led_blue: 0x38bdf8 }
