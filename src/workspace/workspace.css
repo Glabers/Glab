@@ -16,8 +16,9 @@
   min-block-size: 0;
 }
 
-/* Toolbar */
+/* Toolbar. Positioned so the phone labels (absolute, visually hidden) stay inside its scroll box. */
 .ws-toolbar {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -374,21 +375,24 @@
   background: var(--cyan);
 }
 
+/* Rows wrap on narrow screens; the header then grows and the body shrinks. */
 .ws-dock-head {
   display: flex;
   flex-shrink: 0;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px 8px;
   min-block-size: 37px;
+  padding-block: 3px;
   padding-inline: 10px;
-  overflow-x: auto;
   background: #0c1322;
   border-block-end: 1px solid var(--border);
 }
 
 .ws-dock-head .ws-row {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  min-inline-size: 0;
 }
 
 .ws-dock-head .ws-btn {
