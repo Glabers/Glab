@@ -44,7 +44,8 @@ describe('resolveShortcut', () => {
 
   it('uses physical key codes, so a Hebrew layout still copies', () => {
     // On a Hebrew layout Ctrl+C reports key "ב" but code "KeyC".
-    expect(resolveShortcut(key('KeyC', { ctrlKey: true }), ctx)).toEqual({ kind: 'copy' })
+    const hebrewCtrlC = { ...key('KeyC', { ctrlKey: true }), key: 'ב' }
+    expect(resolveShortcut(hebrewCtrlC, ctx)).toEqual({ kind: 'copy' })
   })
 
   describe('focus guard', () => {
