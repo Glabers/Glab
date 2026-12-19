@@ -1,9 +1,7 @@
 import { useEffect } from 'react'
-import { GRID, SELECT_TOOL, snap, ui, type Point, type WorkspaceApi } from '../../workspace'
+import { GRID, SELECT_TOOL, isNarrow, snap, ui, type Point, type WorkspaceApi } from '../../workspace'
 import { isBlock, type ControlItem } from './model'
 
-/** Same query as the workspace's overlay-panel layout. */
-const NARROW = '(max-width: 1080px)'
 const STEP = GRID * 2
 
 /** First snapped point from `start`, stepping down and right, that no block is already centred on. */
@@ -25,7 +23,7 @@ export function usePaletteAdd(ws: WorkspaceApi<ControlItem>) {
         if (s.tool === prev.tool || s.tool === SELECT_TOOL) return
         ws.setTool(SELECT_TOOL)
         ws.createAt(s.tool, freeSpot(ws.doc().items, s.camera))
-        if (typeof window.matchMedia === 'function' && window.matchMedia(NARROW).matches) ui.setPaletteOpen(false, true)
+        if (isNarrow()) ui.setPaletteOpen(false, true)
       }),
     [ws],
   )
