@@ -182,6 +182,41 @@ describe('inspector', () => {
     expect(closedLoop()).toContain('s + 8')
   })
 
+  it.each([
+    ['pid', 'Filter N', '0', 'N', 1],
+    ['secondorder', 'ωn (rad/s)', '0.01', 'wn', 0.05],
+    ['firstorder', 'Time constant τ', '0', 'tau', 0.001],
+    ['deriv', 'Filter τ', '0', 'tau', 0.01],
+    ['leadlag', 'τp (pole)', '-1', 'tp', 0.001],
+    ['delay', 'Delay Td (s)', '-2', 'td', 0],
+  ] as const)('%s: a %s below the engine limit is stored and shown as the limit', async (type, label, typed, key, limit) => {
+    const { ws, user } = renderLab([block(type, 'b', 0, 0)])
+    act(() => ws.setSelection(new Set(['b'])))
+    const field = screen.getByLabelText(label)
+    expect(field).toHaveAttribute('min', String(limit))
+    await user.clear(field)
+    await user.type(field, typed)
+    await user.tab()
+    expect((find(ws, type) as unknown as Record<string, number>)[key]).toBe(limit)
+    expect(field).toHaveValue(limit)
+  })
+
+  it('typing a value that starts below the limit ("0.5" for τ) is not cut off while typing', async () => {
+    const { ws, user } = renderLab([block('firstorder', 'b', 0, 0)])
+    act(() => ws.setSelection(new Set(['b'])))
+    const field = screen.getByLabelText('Time constant τ')
+    await user.clear(field)
+    await user.type(field, '0.5')
+    expect(find(ws, 'firstorder').tau).toBe(0.5)
+    expect(field).toHaveValue(0.5)
+  })
+
+  it('a value below the limit loaded from a file is shown as the limit the engine uses', () => {
+    const { ws } = renderLab([{ ...block('pid', 'b', 0, 0), N: 0 } as ControlItem])
+    act(() => ws.setSelection(new Set(['b'])))
+    expect(screen.getByLabelText('Filter N')).toHaveValue(1)
+  })
+
   it('flipping the feedback sign of the summing junction makes preset 1 unstable', async () => {
     const { ws, user } = renderLab(preset('p-first-order'))
     expect(screen.getByTestId('stability')).toHaveTextContent('Stable')

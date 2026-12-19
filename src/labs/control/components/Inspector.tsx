@@ -10,21 +10,21 @@ import { blockLabel, isBlock, SOURCE_WAVES, toggleSumInputs, type BlockItem, typ
 
 type Ws = WorkspaceApi<ControlItem>
 type FieldKey = 'amp' | 'tStart' | 'freq' | 'dur' | 'k' | 'kp' | 'ki' | 'kd' | 'N' | 'tz' | 'tp' | 'tau' | 'wn' | 'zeta' | 'td' | 'satMin' | 'satMax' | 'dead'
-/** [parameter, label key under fields., input step] */
-type Field = readonly [FieldKey, string, number]
+/** [parameter, label key under fields., input step, lowest value the engine uses as given] */
+type Field = readonly [FieldKey, string, number, number?]
 
 const FIELDS: Partial<Record<control.BlockType, readonly Field[]>> = {
   step: [['amp', 'amp', 0.1], ['tStart', 'tStart', 0.1], ['freq', 'freq', 0.1]],
   disturb: [['amp', 'distAmp', 0.1], ['tStart', 'tStart', 0.2], ['dur', 'dur', 0.1]],
   gain: [['k', 'k', 0.1]],
   integrator: [['k', 'k', 0.1]],
-  pid: [['kp', 'kp', 0.1], ['ki', 'ki', 0.1], ['kd', 'kd', 0.05], ['N', 'N', 1]],
-  leadlag: [['k', 'k', 0.1], ['tz', 'tz', 0.05], ['tp', 'tp', 0.05]],
-  firstorder: [['k', 'k', 0.1], ['tau', 'tau', 0.1]],
-  secondorder: [['k', 'k', 0.1], ['wn', 'wn', 0.1], ['zeta', 'zeta', 0.05]],
-  deriv: [['k', 'k', 0.1], ['tau', 'derivTau', 0.05]],
+  pid: [['kp', 'kp', 0.1], ['ki', 'ki', 0.1], ['kd', 'kd', 0.05], ['N', 'N', 1, 1]],
+  leadlag: [['k', 'k', 0.1], ['tz', 'tz', 0.05], ['tp', 'tp', 0.05, 0.001]],
+  firstorder: [['k', 'k', 0.1], ['tau', 'tau', 0.1, 0.001]],
+  secondorder: [['k', 'k', 0.1], ['wn', 'wn', 0.1, 0.05], ['zeta', 'zeta', 0.05]],
+  deriv: [['k', 'k', 0.1], ['tau', 'derivTau', 0.05, 0.01]],
   sensor: [['k', 'sensorK', 0.1], ['tau', 'tau', 0.05]],
-  delay: [['td', 'td', 0.05]],
+  delay: [['td', 'td', 0.05, 0]],
   sat: [['satMin', 'satMin', 0.1], ['satMax', 'satMax', 0.1]],
   relay: [['amp', 'amp', 0.1], ['dead', 'dead', 0.01]],
 }
@@ -33,11 +33,13 @@ interface NumberFieldProps {
   label: string
   value: number
   step: number
+  min?: number
   onCommit: (v: number) => void
 }
 
 /** Keeps the typed text while it isn't a number yet ("", "-", "1."), and follows outside changes (undo, sliders). */
-function NumberField({ label, value, step, onCommit }: NumberFieldProps) {
+function NumberField({ label, value: raw, step, min, onCommit }: NumberFieldProps) {
+  const value = min === undefined ? raw : Math.max(min, raw)
   const [text, setText] = useState(() => fmt(value))
   const [shown, setShown] = useState(value)
   if (shown !== value) {
@@ -52,14 +54,17 @@ function NumberField({ label, value, step, onCommit }: NumberFieldProps) {
         inputMode="decimal"
         dir="ltr"
         step={step}
+        min={min}
         value={text}
+        onBlur={() => setText(fmt(value))}
         onChange={(e) => {
           const s = e.currentTarget.value
           setText(s)
           const n = parseFloat(s)
           if (Number.isFinite(n)) {
-            setShown(n)
-            onCommit(n)
+            const v = min === undefined ? n : Math.max(min, n)
+            setShown(v)
+            onCommit(v)
           }
         }}
       />
@@ -113,8 +118,8 @@ function BlockFields({ item, ws }: { item: BlockItem; ws: Ws }) {
           </select>
         </label>
       )}
-      {FIELDS[item.type]?.map(([key, label, step]) => (
-        <NumberField key={key} label={t(`fields.${label}` as 'fields.k')} value={params[key]} step={step} onCommit={(v) => set(key, v)} />
+      {FIELDS[item.type]?.map(([key, label, step, min]) => (
+        <NumberField key={key} label={t(`fields.${label}` as 'fields.k')} value={params[key]} step={step} min={min} onCommit={(v) => set(key, v)} />
       ))}
       {item.type === 'tf' && (
         <>
