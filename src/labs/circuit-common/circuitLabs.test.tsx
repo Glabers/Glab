@@ -286,6 +286,17 @@ describe('oscilloscope', () => {
     expect(screen.getByRole('img', { name: 'דיאגרמת תזמון של האותות' })).toHaveAttribute('dir', 'ltr')
   })
 
+  it('a blank board drops the probe and restarts the simulation', async () => {
+    const user = renderLab('/analog')
+    act(() => analogWs.setItems(loopBoard(true)))
+    act(() => analogRuntime.probe('v'))
+    step(analogRuntime, 5)
+    await user.click(screen.getByRole('button', { name: 'Blank board' }))
+    expect(analogRuntime.probeId).toBeNull()
+    expect(analogRuntime.scope.length).toBe(0)
+    expect(analogRuntime.frame?.time ?? 0).toBe(0)
+  })
+
   it('clicking a wire does not move the probe', () => {
     renderLab('/analog')
     act(() => analogWs.setItems(loopBoard(true)))
@@ -362,6 +373,17 @@ describe('digital lab', () => {
     const user = renderLab('/digital')
     await user.click(screen.getByRole('button', { name: /Generate truth table/ }))
     expect(screen.getByText(/no logic inputs/)).toBeInTheDocument()
+  })
+
+  it('a blank board drops the old truth table', async () => {
+    const user = renderLab('/digital')
+    await load(user, 'gates')
+    step(digitalRuntime, 5)
+    await user.click(screen.getByRole('button', { name: /Generate truth table/ }))
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Blank board' }))
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(digitalRuntime.analyzer.length).toBe(0)
   })
 
   it('records the logic analyzer while running and clears it on reset', async () => {
