@@ -17,6 +17,8 @@ export interface WorkspaceState<I extends WorkspaceItem> {
   hoveredId: string | null
   /** Live box-select rectangle in world units, drawn by the canvas. */
   box: Rect | null
+  /** Canvas size in CSS pixels, set by the canvas view. */
+  view: ViewSize
 }
 
 export interface EditOptions {
@@ -70,7 +72,9 @@ export interface Workspace<I extends WorkspaceItem> {
   duplicate(): number
 
   setCamera(cam: Camera): void
-  fit(view: ViewSize): void
+  /** Fits the camera to the board in the current view. */
+  fit(): void
+  setView(view: ViewSize): void
   setTool(tool: string): void
   setHovered(id: string | null): void
   setBox(box: Rect | null): void
@@ -89,6 +93,7 @@ export function createWorkspace<I extends WorkspaceItem>(
     tool: SELECT_TOOL,
     hoveredId: null,
     box: null,
+    view: { w: 800, h: 600 },
   }))
 
   const indexCache = new WeakMap<Doc<I>, DocIndex<I>>()
@@ -213,10 +218,11 @@ export function createWorkspace<I extends WorkspaceItem>(
     duplicate: () => pasteClip(copyItems(doc(), get().selection, adapter), PASTE_OFFSET),
 
     setCamera: (camera) => store.setState({ camera }),
-    fit: (view) => {
+    fit: () => {
       const { byId } = index()
-      store.setState({ camera: fitCamera(unionRects(doc().items.map((it) => adapter.bounds(it, byId))), view) })
+      store.setState({ camera: fitCamera(unionRects(doc().items.map((it) => adapter.bounds(it, byId))), get().view) })
     },
+    setView: (view) => store.setState({ view }),
     setTool: (tool) => store.setState({ tool }),
     setHovered: (id) => {
       if (get().hoveredId !== id) store.setState({ hoveredId: id })

@@ -1,4 +1,4 @@
-import { rectFromPoints, screenToWorld, snap, zoomAt, type ViewSize } from './geometry'
+import { rectFromPoints, screenToWorld, snap, zoomAt } from './geometry'
 import { boxSelect, hitTest, pressSelect, type Selection } from './selection'
 import { SELECT_TOOL, type Workspace } from './store'
 import type { Camera, Point, WorkspaceItem } from './types'
@@ -39,7 +39,6 @@ type Gesture<I extends WorkspaceItem> =
     }
 
 export interface GestureHost {
-  view(): ViewSize
   now(): number
 }
 
@@ -60,7 +59,7 @@ export class GestureController<I extends WorkspaceItem> {
   }
 
   private world(p: Point): Point {
-    return screenToWorld(p, this.ws.store.getState().camera, this.host.view())
+    return screenToWorld(p, this.ws.store.getState().camera, this.ws.store.getState().view)
   }
 
   down(e: PointerInput) {
@@ -117,7 +116,7 @@ export class GestureController<I extends WorkspaceItem> {
     const p = { x: e.sx, y: e.sy }
     if (this.pointers.has(e.id)) this.pointers.set(e.id, p)
     const g = this.gesture
-    const view = this.host.view()
+    const view = this.ws.store.getState().view
 
     switch (g.kind) {
       case 'idle': {
@@ -227,6 +226,6 @@ export class GestureController<I extends WorkspaceItem> {
   wheel(sx: number, sy: number, deltaY: number) {
     const cam = this.ws.store.getState().camera
     const factor = deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP
-    this.ws.setCamera(zoomAt(cam, { x: sx, y: sy }, cam.zoom * factor, this.host.view()))
+    this.ws.setCamera(zoomAt(cam, { x: sx, y: sy }, cam.zoom * factor, this.ws.store.getState().view))
   }
 }

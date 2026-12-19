@@ -1,0 +1,301 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import i18n from '../../i18n'
+import { demoAdapter, demoBoard, type DemoBlock, type DemoItem } from '../demo/demoAdapter'
+import { buildSaveFile } from '../fileio'
+import { createWorkspace, type Workspace as WorkspaceApi } from '../store'
+import { resetUi, uiStore } from '../uiStore'
+import type { ToolDef } from '../types'
+import { Workspace } from './Workspace'
+
+const tools: ToolDef[] = [
+  { id: 'block', icon: '▭', label: 'Block', key: 'KeyB' },
+  { id: 'node', icon: '◉', label: 'Node', key: 'KeyN' },
+]
+
+function BlockInspector({ item, ws }: { item: DemoItem; ws: WorkspaceApi<DemoItem> }) {
+  if (item.type !== 'block') return null
+  return (
+    <label>
+      Label
+      <input
+        value={item.label}
+        onChange={(e) => {
+          const label = e.currentTarget.value
+          ws.updateItem(item.id, (it) => ({ ...it, label }), { coalesceKey: `${item.id}:label` })
+        }}
+      />
+    </label>
+  )
+}
+
+function renderWorkspace() {
+  const ws = createWorkspace(demoAdapter, { initialItems: demoBoard() })
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/analog',
+        element: (
+          <Workspace
+            ws={ws}
+            title="Analog"
+            tools={tools}
+            sim
+            flow
+            renderInspector={(item, w) => <BlockInspector item={item} ws={w} />}
+            dock={{ title: 'Dock', content: <p>dock body</p> }}
+          />
+        ),
+      },
+      { path: '/digital', element: <p>digital page</p> },
+    ],
+    { initialEntries: ['/analog'] },
+  )
+  render(<RouterProvider router={router} />)
+  return { ws, router, user: userEvent.setup() }
+}
+
+const has = (ws: WorkspaceApi<DemoItem>, id: string) => ws.doc().items.some((it) => it.id === id)
+
+function mockNarrow(matches: boolean) {
+  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia
+}
+
+beforeEach(async () => {
+  resetUi()
+  await i18n.changeLanguage('en')
+})
+
+afterEach(async () => {
+  // @ts-expect-error jsdom has no matchMedia; remove any mock so other tests see the default
+  delete window.matchMedia
+  vi.restoreAllMocks()
+  await i18n.changeLanguage('he')
+})
+
+describe('keyboard shortcuts', () => {
+  it('Delete removes the selection and Ctrl+Z brings it back', async () => {
+    const { ws, user } = renderWorkspace()
+    act(() => ws.setSelection(new Set(['block_1'])))
+    await user.keyboard('{Delete}')
+    expect(has(ws, 'block_1')).toBe(false)
+    expect(has(ws, 'link_1')).toBe(false)
+    await user.keyboard('{Control>}z{/Control}')
+    expect(has(ws, 'block_1')).toBe(true)
+    await user.keyboard('{Control>}y{/Control}')
+    expect(has(ws, 'block_1')).toBe(false)
+  })
+
+  it('Ctrl+C then Ctrl+V pastes a copy and shows toasts', async () => {
+    const { ws, user } = renderWorkspace()
+    act(() => ws.setSelection(new Set(['block_2'])))
+    await user.keyboard('{Control>}c{/Control}')
+    expect(await screen.findByText('Copied: 1')).toBeInTheDocument()
+    await user.keyboard('{Control>}v{/Control}')
+    expect(await screen.findByText('Pasted: 1')).toBeInTheDocument()
+    expect(ws.doc().items).toHaveLength(6)
+  })
+
+  it('Ctrl+A selects everything and a tool key picks the palette tool', async () => {
+    const { ws, user } = renderWorkspace()
+    await user.keyboard('{Control>}a{/Control}')
+    expect(ws.store.getState().selection.size).toBe(5)
+    await user.keyboard('b')
+    expect(ws.store.getState().tool).toBe('block')
+    expect(screen.getByRole('button', { name: /Block/ })).toHaveAttribute('aria-pressed', 'true')
+    await user.keyboard('{Escape}')
+    expect(ws.store.getState().tool).toBe('select')
+  })
+
+  it('R rotates the selected part as an undoable step', async () => {
+    const { ws, user } = renderWorkspace()
+    act(() => ws.setSelection(new Set(['block_1'])))
+    await user.keyboard('r')
+    expect((ws.doc().items[0] as DemoBlock).rot).toBe(90)
+    await user.keyboard('{Control>}z{/Control}')
+    expect((ws.doc().items[0] as DemoBlock).rot).toBe(0)
+  })
+
+  it('typing in an inspector field never deletes or undoes the board', async () => {
+    const { ws, user } = renderWorkspace()
+    act(() => ws.setSelection(new Set(['block_1'])))
+    const field = screen.getByRole('textbox', { name: 'Label' })
+    await user.click(field)
+    await user.keyboard('{Backspace}{Backspace}X')
+    expect(has(ws, 'block_1')).toBe(true)
+    expect((ws.doc().items[0] as DemoBlock).label).toBe('X')
+    await user.keyboard('{Control>}z{/Control}')
+    expect((ws.doc().items[0] as DemoBlock).label).toBe('X')
+    // Back on the board, one undo reverts the whole typing burst.
+    field.blur()
+    await user.keyboard('{Control>}z{/Control}')
+    expect((ws.doc().items[0] as DemoBlock).label).toBe('R1')
+  })
+
+  it('Space on a focused toolbar button presses only that button', async () => {
+    const { user } = renderWorkspace()
+    const reset = screen.getByRole('button', { name: 'Reset' })
+    reset.focus()
+    await user.keyboard(' ')
+    expect(uiStore.getState().resetToken).toBe(1)
+    expect(uiStore.getState().running).toBe(true)
+    reset.blur()
+    await user.keyboard(' ')
+    expect(uiStore.getState().running).toBe(false)
+  })
+
+  it('shortcuts are off while the install dialog is open; Escape closes it', async () => {
+    const { ws, user } = renderWorkspace()
+    act(() => ws.setSelection(new Set(['block_1'])))
+    await user.click(screen.getByRole('button', { name: 'Install' }))
+    const dialog = screen.getByRole('dialog', { name: /Install Glab as an app/ })
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus()
+    fireEvent.keyDown(document.body, { code: 'Delete', key: 'Delete' })
+    expect(has(ws, 'block_1')).toBe(true)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('toolbar', () => {
+  it('undo/redo buttons follow the history', async () => {
+    const { ws, user } = renderWorkspace()
+    const undo = screen.getByRole('button', { name: 'Undo' })
+    const redo = screen.getByRole('button', { name: 'Redo' })
+    expect(undo).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Blank board' }))
+    expect(ws.doc().items).toHaveLength(0)
+    expect(undo).toBeEnabled()
+    await user.click(undo)
+    expect(ws.doc().items).toHaveLength(5)
+    expect(redo).toBeEnabled()
+  })
+
+  it('play/pause, speed and flow toggles change the shared state labs read', async () => {
+    const { user } = renderWorkspace()
+    await user.click(screen.getByRole('button', { name: 'Pause' }))
+    expect(uiStore.getState().running).toBe(false)
+    expect(screen.getByRole('button', { name: 'Run' })).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('slider', { name: 'Speed' }), { target: { value: '2.4' } })
+    expect(uiStore.getState().speed).toBe(2.4)
+    expect(screen.getByText('2.4x')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Flow: on' }))
+    expect(uiStore.getState().showFlow).toBe(false)
+    await user.click(screen.getByRole('button', { name: /Conventional/ }))
+    expect(uiStore.getState().electronFlow).toBe(true)
+    expect(await screen.findByText('Flow direction: electrons (-→+)')).toBeInTheDocument()
+  })
+
+  it('the inspector shows the count and a delete-all button for a multi-selection', async () => {
+    const { ws, user } = renderWorkspace()
+    act(() => ws.setSelection(new Set(['block_1', 'block_2'])))
+    expect(screen.getByText('2 items selected')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Delete all' }))
+    expect(ws.doc().items.map((it) => it.id)).toEqual(['node_1'])
+  })
+})
+
+describe('panels', () => {
+  it('on a wide screen both panels start open and toggle independently', async () => {
+    const { user } = renderWorkspace()
+    const palette = screen.getByRole('complementary', { name: 'Parts library' })
+    const inspector = screen.getByRole('complementary', { name: 'Selected item properties' })
+    expect(palette).toBeVisible()
+    expect(inspector).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Parts' }))
+    expect(palette).not.toBeVisible()
+    expect(inspector).toBeVisible()
+  })
+
+  it('below 1080px both panels start closed and opening one closes the other', async () => {
+    mockNarrow(true)
+    const { user } = renderWorkspace()
+    expect(screen.queryByRole('complementary')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Parts' }))
+    expect(screen.getByRole('complementary', { name: 'Parts library' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Properties' }))
+    expect(screen.getByRole('complementary', { name: 'Selected item properties' })).toBeVisible()
+    expect(screen.queryByRole('complementary', { name: 'Parts library' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('complementary')).toBeNull()
+  })
+})
+
+describe('bottom dock', () => {
+  it('collapses, expands and maximises', async () => {
+    const { user } = renderWorkspace()
+    expect(screen.getByText('dock body')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Hide panel' }))
+    expect(screen.queryByText('dock body')).toBeNull()
+    expect(screen.getByText('Hidden')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Expand/ }))
+    expect(uiStore.getState()).toMatchObject({ dockCollapsed: false, dockMode: 'expanded' })
+    await user.click(screen.getByRole('button', { name: /Maximise/ }))
+    expect(uiStore.getState().dockMode).toBe('max')
+    await user.click(screen.getByRole('button', { name: /Restore/ }))
+    expect(uiStore.getState().dockMode).toBe('normal')
+  })
+})
+
+describe('save and load', () => {
+  it('save downloads the board as JSON for this lab', async () => {
+    const { user } = renderWorkspace()
+    let saved: Blob | null = null
+    URL.createObjectURL = vi.fn((b: Blob) => {
+      saved = b
+      return 'blob:x'
+    })
+    URL.revokeObjectURL = vi.fn()
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(click).toHaveBeenCalled()
+    const data = JSON.parse(await saved!.text())
+    expect(data).toMatchObject({ app: 'glab', version: 1, lab: 'analog' })
+    expect(data.items).toHaveLength(5)
+  })
+
+  it('load replaces the board as one undoable step', async () => {
+    const { ws, user } = renderWorkspace()
+    const items = [{ id: 'node_9', type: 'node', x: 0, y: 0, on: false }]
+    const file = new File([buildSaveFile('analog', items as DemoItem[])], 'board.json', { type: 'application/json' })
+    await user.upload(screen.getByTestId('workspace-file-input'), file)
+    expect(await screen.findByText('File opened')).toBeInTheDocument()
+    expect(ws.doc().items.map((it) => it.id)).toEqual(['node_9'])
+    await user.keyboard('{Control>}z{/Control}')
+    expect(ws.doc().items).toHaveLength(5)
+  })
+
+  it('rejects a broken file and keeps the board', async () => {
+    const { ws, user } = renderWorkspace()
+    await user.upload(screen.getByTestId('workspace-file-input'), new File(['{not json'], 'x.json'))
+    expect(await screen.findByText('Could not read the file')).toBeInTheDocument()
+    const bad = new File([buildSaveFile('analog', [{ id: 'q', type: 'unknown' }])], 'y.json')
+    await user.upload(screen.getByTestId('workspace-file-input'), bad)
+    expect(ws.doc().items).toHaveLength(5)
+  })
+
+  it('a file saved in another lab switches to that lab', async () => {
+    const { router, user } = renderWorkspace()
+    const file = new File([buildSaveFile('digital', [])], 'd.json')
+    await user.upload(screen.getByTestId('workspace-file-input'), file)
+    expect(await screen.findByText('digital page')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/digital')
+  })
+})
+
+describe('translations', () => {
+  it('shows Hebrew labels when the language is Hebrew', async () => {
+    await i18n.changeLanguage('he')
+    renderWorkspace()
+    expect(screen.getByRole('toolbar', { name: 'סרגל כלים' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'בטל' })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: 'ספריית רכיבים' })).toBeInTheDocument()
+  })
+})

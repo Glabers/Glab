@@ -9,7 +9,8 @@ let clock = 0
 
 function setup() {
   const ws = createWorkspace(demoAdapter, { initialItems: demoBoard() })
-  const g = new GestureController(ws, { view: () => VIEW, now: () => clock })
+  ws.setView(VIEW)
+  const g = new GestureController(ws, { now: () => clock })
   return { ws, g }
 }
 
