@@ -25,7 +25,7 @@ export function LiveBar({ ws }: { ws: WorkspaceApi<ControlItem> }) {
   return (
     <div className="ws-group" role="group" aria-label={t('live.group')}>
       <button type="button" className={`ws-btn ${live ? 'ws-btn-rose' : 'ws-btn-emerald'}`} aria-pressed={live} onClick={onLive}>
-        <span aria-hidden="true">{live ? '■' : '▶'}</span>
+        <span aria-hidden="true">{live ? '■' : '📡'}</span>
         <span className="ws-btn-label">{live ? t('live.stop') : t('live.start')}</span>
       </button>
       {live && (

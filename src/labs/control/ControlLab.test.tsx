@@ -333,6 +333,13 @@ describe('dock', () => {
 })
 
 describe('live mode', () => {
+  it('the live button icon differs from the play icon, which phones show without labels', async () => {
+    const { user } = renderLab(preset('p-first-order'))
+    await user.click(screen.getByRole('button', { name: 'Pause' }))
+    const icon = (name: string) => screen.getByRole('button', { name }).querySelector('[aria-hidden]')!.textContent
+    expect(icon('Live mode')).not.toBe(icon('Run'))
+  })
+
   it('the frame loop follows pause and speed and stops when the lab unmounts', async () => {
     const queue = new Map<number, FrameRequestCallback>()
     let nextId = 0
