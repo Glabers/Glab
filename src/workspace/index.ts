@@ -7,7 +7,7 @@ export type { EditOptions, Workspace as WorkspaceApi, WorkspaceOptions, Workspac
 export { Workspace } from './components/Workspace'
 export type { WorkspaceProps } from './components/Workspace'
 export type { Preset } from './components/Panels'
-export { ui, useUi, showToast } from './uiStore'
+export { ui, uiStore, useUi, showToast } from './uiStore'
 export type { UiState } from './uiStore'
 export { GRID, snap, clamp, distToSegment, rectContains } from './geometry'
 export { formatEng } from './format'

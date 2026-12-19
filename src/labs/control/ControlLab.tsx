@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { control } from '../../engines'
-import { useUi, useWorkspace, Workspace, type Preset, type ToolDef, type WorkspaceApi } from '../../workspace'
+import { uiStore, useUi, useWorkspace, Workspace, type Preset, type ToolDef, type WorkspaceApi } from '../../workspace'
 import { blockFlags } from './adapter'
 import { resultFor, type LabResult } from './analysis'
 import { DockContent, PlotTabs } from './components/Dock'
@@ -71,14 +71,6 @@ function EngineSync({ ws, redraw }: { ws: WorkspaceApi<ControlItem>; redraw: () 
     if (resetToken !== firstReset.current) resetLive()
   }, [resetToken])
 
-  // The workspace index exports no uiStore, so the frame loop reads the toolbar state through refs.
-  const running = useUi((s) => s.running)
-  const speed = useUi((s) => s.speed)
-  const simRef = useRef({ running, speed })
-  useEffect(() => {
-    simRef.current = { running, speed }
-  }, [running, speed])
-
   useEffect(() => {
     if (!live) return
     let raf = 0
@@ -87,7 +79,7 @@ function EngineSync({ ws, redraw }: { ws: WorkspaceApi<ControlItem>; redraw: () 
       raf = requestAnimationFrame(frame)
       const dt = last < 0 ? 0 : (now - last) / 1000
       last = now
-      const u = simRef.current
+      const u = uiStore.getState()
       if (u.running && dt > 0) advanceLive(dt * u.speed)
     }
     raf = requestAnimationFrame(frame)
