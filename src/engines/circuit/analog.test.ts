@@ -258,8 +258,12 @@ describe('semiconductors', () => {
       const f = run(b, 0.05)
       const r = reading(f, 'q')
       expect(Math.abs(r.ic / r.ib - 100)).toBeLessThan(1)
+      // Hand: Ib = (5 - ~0.75)/100k ≈ 42 µA; Ic flows through the 330 Ω collector resistor.
       expect(Math.abs(r.ib)).toBeGreaterThan(3.5e-5)
+      expect(Math.abs(r.ib)).toBeLessThan(4.6e-5)
+      expect(Math.abs(r.v[0] - r.v[2])).toBeLessThan(0.9)
       expect(Math.sign(r.ic)).toBe(s)
+      expect(reading(f, 'rc').i).toBeCloseTo(r.ic, 9)
     }
   })
 

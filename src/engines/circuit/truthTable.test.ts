@@ -75,9 +75,10 @@ describe('truth table', () => {
     const b = preset('freq-divider')
     b.parts.push(mk('logic_in', 'X', { x: -400, y: 0 }))
     b.net = bench(b.parts).net
-    run(b, 0.4)
+    // 1.5 Hz clock rises at 0.6667 s; 10 ms settle steps would cross that edge if clocks ran on.
+    run(b, 0.65)
     const q = b.state.parts.get(b.parts.find((p) => p.type === 'dff')!.id)!.q ? 1 : 0
-    const r = generateTruthTable(b.net, b.state)
+    const r = generateTruthTable(b.net, b.state, { settleStep: 0.01 })
     if (!r.ok) throw new Error(r.reason)
     for (const row of r.table.rows) expect(row.outputs).toEqual([q])
   })

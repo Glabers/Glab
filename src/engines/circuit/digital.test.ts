@@ -152,9 +152,12 @@ describe('flip-flops', () => {
       mk('wire', 'wq', { x1: 60, y1: -20, x2: 120, y2: -20 }),
       mk('logic_probe', 'Q', { x: 160, y: -20 }),
     ])
+    // Q is read right after the rising edge; the falling edge must not change it.
     const pulse = () => {
       set(b, { C: true })
+      const q = out(b, 'Q')
       set(b, { C: false })
+      expect(out(b, 'Q')).toBe(q)
     }
     set(b, { J: true, K: false })
     pulse()
