@@ -40,7 +40,11 @@ function Control({ lab, part, control, label }: { lab: ArduinoLab; part: PartIte
             className={`ws-btn ${control.pressed ? 'ws-btn-emerald' : 'ws-btn-cyan'} ard-hold`}
             aria-pressed={control.pressed}
             onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture?.(e.pointerId)
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId)
+              } catch {
+                // the pointer is already gone; the press still counts until pointerup
+              }
               press(true)
             }}
             onPointerUp={() => press(false)}
