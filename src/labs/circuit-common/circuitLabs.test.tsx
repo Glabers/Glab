@@ -241,7 +241,11 @@ describe('simulation on the board', () => {
     renderLab('/analog')
     const [v, sw, r, w] = loopBoard(true)
     act(() => analogWs.setItems([v, sw, r, { ...w, id: 'r' }]))
-    expect(screen.getByRole('alert')).toHaveTextContent('Duplicate id on the board: r')
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Duplicate id on the board: r')
+    // In the board's warning slot, not squeezed into the one-line colour legend.
+    expect(alert.closest('.ws-warnings')).not.toBeNull()
+    expect(alert.closest('.ws-legend')).toBeNull()
   })
 
   it('warns when the circuit has no solution', async () => {

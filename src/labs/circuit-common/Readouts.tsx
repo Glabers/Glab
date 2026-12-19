@@ -46,8 +46,8 @@ export function HoverCard({ ns, rt, item, mode }: { ns: CircuitNs; rt: CircuitRu
   )
 }
 
-/** Colour legend, plus warnings about the circuit (duplicate ids, no solution, no convergence). */
-export function CircuitLegend({ ns, rt, text }: { ns: CircuitNs; rt: CircuitRuntime; text: string }) {
+/** Warnings about the circuit (duplicate ids, no solution, no convergence), for the board's warning slot. */
+export function CircuitWarnings({ ns, rt }: { ns: CircuitNs; rt: CircuitRuntime }) {
   const { t } = useCircuitT(ns)
   useRuntimeVersion(rt)
   const w = rt.warnings()
@@ -55,11 +55,11 @@ export function CircuitLegend({ ns, rt, text }: { ns: CircuitNs; rt: CircuitRunt
   if (w.duplicateIds.length) warnings.push(t('warn.duplicate', { ids: w.duplicateIds.join(', ') }))
   if (w.singular) warnings.push(t('warn.singular'))
   else if (w.nonConverged) warnings.push(t('warn.nonConverged'))
+  if (warnings.length === 0) return null
   return (
     <>
-      <span>{text}</span>
       {warnings.map((m) => (
-        <span key={m} className="circuit-warn" role="alert">
+        <span key={m} role="alert">
           ⚠ {m}
         </span>
       ))}

@@ -39,6 +39,8 @@ export interface WorkspaceProps<I extends WorkspaceItem> {
   /** `label` names the dock region for screen readers; default "Graph panel". */
   dock?: { title: ReactNode; label?: string; controls?: ReactNode; content: ReactNode }
   legend?: ReactNode
+  /** Lab warnings (an unsolvable circuit), shown on the board under the legend. A component that renders nothing hides the slot. */
+  warnings?: ReactNode
   hoverReadout?: (item: I) => ReactNode
   toolbarExtra?: ReactNode
   onRedrawReady?: (redraw: () => void) => void
@@ -58,6 +60,7 @@ export function Workspace<I extends WorkspaceItem>({
   paletteExtra,
   dock,
   legend,
+  warnings,
   hoverReadout,
   toolbarExtra,
   onRedrawReady,
@@ -153,7 +156,7 @@ export function Workspace<I extends WorkspaceItem>({
           </PaletteContent>
         </SidePanel>
         <div className="ws-center">
-          <CanvasView ws={ws} animate={sim} onFirstLayout={onFirstLayout} legend={legend} hoverReadout={hoverReadout} onRedrawReady={onRedrawReady} />
+          <CanvasView ws={ws} animate={sim} onFirstLayout={onFirstLayout} legend={legend} warnings={warnings} hoverReadout={hoverReadout} onRedrawReady={onRedrawReady} />
           {dock && (
             <BottomDock title={dock.title} label={dock.label} controls={dock.controls}>
               {dock.content}

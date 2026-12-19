@@ -12,20 +12,6 @@
   padding-inline: 12px;
 }
 
-/* Warnings make the legend pill a wrapping card. */
-.ws-legend:has(.circuit-warn) {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  border-radius: var(--radius);
-  white-space: normal;
-}
-
-.circuit-warn {
-  color: #fda4af;
-  font-weight: 600;
-}
-
 .circuit-hud {
   display: flex;
   flex-direction: column;

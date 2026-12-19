@@ -3,7 +3,7 @@ import { useWorkspace, Workspace, type Preset, type ToolDef, type WorkspaceApi }
 import { CircuitInspector } from './CircuitInspector'
 import { isTwoTerminal, type Part } from './geometry'
 import { useCircuitT, type CircuitNs } from './i18n'
-import { CircuitLegend, HoverCard } from './Readouts'
+import { CircuitWarnings, HoverCard } from './Readouts'
 import type { CircuitRuntime } from './runtime'
 import { useCircuitLoop } from './useCircuitRuntime'
 import { useDragToDraw } from './useDragToDraw'
@@ -48,7 +48,8 @@ export function CircuitLab({ ns, ws, rt, tools, presets, legendText, dock, probe
         presets={presets}
         renderInspector={(item, w) => <CircuitInspector key={item.id} ns={ns} item={item} ws={w} rt={probe ? rt : undefined} />}
         paletteExtra={<ToolHint ns={ns} ws={ws} />}
-        legend={<CircuitLegend ns={ns} rt={rt} text={legendText} />}
+        legend={legendText}
+        warnings={<CircuitWarnings ns={ns} rt={rt} />}
         hoverReadout={(item) => <HoverCard ns={ns} rt={rt} item={item} mode={ns} />}
         dock={dock}
         onRedrawReady={(fn) => {

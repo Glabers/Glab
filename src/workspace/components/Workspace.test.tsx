@@ -524,6 +524,15 @@ describe('per-lab toolbar and inspector options', () => {
     expect(screen.queryByRole('button', { name: 'Conventional' })).toBeNull()
   })
 
+  it('lab warnings show on the board in their own slot, apart from the legend', () => {
+    renderWith({ legend: 'Colours', warnings: <span role="alert">Board has a problem</span> })
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Board has a problem')
+    expect(alert.closest('.ws-warnings')).not.toBeNull()
+    expect(alert.closest('.ws-legend')).toBeNull()
+    expect(screen.getByText('Colours').closest('.ws-legend')).not.toBeNull()
+  })
+
   it('both flow toggles show by default with flow', () => {
     renderWith({})
     expect(screen.getByRole('button', { name: 'Flow: on' })).toBeInTheDocument()
