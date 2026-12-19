@@ -136,6 +136,30 @@ describe('drawing parts', () => {
     expect(analogWs.busy()).toBe(false)
   })
 
+  it('a second finger drops the drawing and hands both fingers to the pinch zoom', () => {
+    renderLab('/analog')
+    act(() => analogWs.setTool('wire'))
+    const touch = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', id: number, wx: number) =>
+      pointer(type, wx, 0, { pointerId: id, pointerType: 'touch' })
+    touch('pointerDown', 1, 0)
+    touch('pointerMove', 1, 100)
+    touch('pointerDown', 2, 200)
+    expect(analogWs.busy()).toBe(false)
+    // Fingers 100 apart, then 200 apart: zoom doubles only if the pinch starts from where finger 1 is now.
+    touch('pointerMove', 2, 300)
+    expect(analogWs.store.getState().camera.zoom).toBeCloseTo(2)
+    touch('pointerUp', 2, 300)
+    touch('pointerUp', 1, 100)
+    expect(items()).toHaveLength(0)
+
+    // Both fingers were released in the workspace too, so the next drag draws again.
+    act(() => analogWs.setCamera({ x: 0, y: 0, zoom: 1 }))
+    pointer('pointerDown', 0, 0)
+    pointer('pointerMove', 80, 0)
+    pointer('pointerUp', 80, 0)
+    expect(items()).toMatchObject([{ type: 'wire', x1: 0, y1: 0, x2: 80, y2: 0 }])
+  })
+
   it('places multi-pin parts and ground with a click', () => {
     renderLab('/analog')
     act(() => analogWs.setTool('npn'))
