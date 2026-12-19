@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { useStore } from 'zustand'
 import { useTranslation } from 'react-i18next'
-import { plc } from '../../engines'
+import * as plc from '../../engines/plc'
 import { useWorkspace } from '../../workspace'
 import { applyInstruction, loadPreset } from './actions'
 import {

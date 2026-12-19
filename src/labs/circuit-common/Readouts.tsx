@@ -1,4 +1,4 @@
-import { circuit } from '../../engines'
+import * as circuit from '../../engines/circuit'
 import { formatEng, useUi } from '../../workspace'
 import type { Part } from './geometry'
 import { useCircuitT, type CircuitNs } from './i18n'

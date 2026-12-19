@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { arduino } from '../../../engines'
+import * as arduino from '../../../engines/arduino'
 import { useWorkspace } from '../../../workspace'
 import type { ArduinoLab } from '../lab'
 import type { PartType } from '../model'

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { plc } from '../../engines'
+import * as plc from '../../engines/plc'
 import { showToast } from '../../workspace'
 import { programOf } from './model'
 

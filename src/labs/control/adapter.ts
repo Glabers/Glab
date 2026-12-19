@@ -1,4 +1,4 @@
-import { control } from '../../engines'
+import * as control from '../../engines/control'
 import { distToSegment, rectContains, type DrawInfo, type LabAdapter, type Point } from '../../workspace'
 import { drawState, labStore } from './labState'
 import { portPress } from './portWiring'

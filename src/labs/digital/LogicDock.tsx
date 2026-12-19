@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { circuit } from '../../engines'
+import * as circuit from '../../engines/circuit'
 import type { Part } from '../circuit-common/geometry'
 import { useCircuitT } from '../circuit-common/i18n'
 import { formatTimeShort } from '../circuit-common/plot'

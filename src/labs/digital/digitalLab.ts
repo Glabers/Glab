@@ -1,4 +1,4 @@
-import { circuit } from '../../engines'
+import * as circuit from '../../engines/circuit'
 import type { ToolDef } from '../../workspace'
 import { createCircuitWorkspace } from '../circuit-common/adapter'
 import type { CircuitT } from '../circuit-common/i18n'

@@ -1,4 +1,4 @@
-import { arduino } from '../../engines'
+import * as arduino from '../../engines/arduino'
 import type { BbRow, PartItem } from './model'
 
 // Bench layout in scene units, carried over from the prototype (reference/preview.html, section 14).

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { control } from '../../../engines'
+import * as control from '../../../engines/control'
 import { useWorkspace, type WorkspaceApi } from '../../../workspace'
 import { fmt } from '../adapter'
 import { resultFor } from '../analysis'

@@ -1,4 +1,4 @@
-import { arduino } from '../../engines'
+import * as arduino from '../../engines/arduino'
 import type { LabAdapter } from '../../workspace'
 
 export type PartType = arduino.PartType

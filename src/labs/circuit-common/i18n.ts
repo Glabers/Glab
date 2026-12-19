@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { circuit } from '../../engines'
+import * as circuit from '../../engines/circuit'
 import type { Preset } from '../../workspace'
 import type { Part } from './geometry'
 

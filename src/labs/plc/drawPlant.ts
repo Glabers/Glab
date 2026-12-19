@@ -1,4 +1,4 @@
-import { plc } from '../../engines'
+import * as plc from '../../engines/plc'
 
 const TAU = Math.PI * 2
 

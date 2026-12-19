@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { circuit } from '../../engines'
+import * as circuit from '../../engines/circuit'
 import { CircuitLab } from '../circuit-common/CircuitLab'
 import { circuitPresets, useCircuitT } from '../circuit-common/i18n'
 import { digitalRuntime as rt, digitalTools, digitalWs as ws } from './digitalLab'

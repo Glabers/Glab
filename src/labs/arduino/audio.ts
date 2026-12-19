@@ -1,4 +1,4 @@
-import type { arduino } from '../../engines'
+import type * as arduino from '../../engines/arduino'
 
 /** A steady voltage on the buzzer (no tone) plays at this pitch, like an active piezo buzzer. */
 const DC_BUZZ_HZ = 2300

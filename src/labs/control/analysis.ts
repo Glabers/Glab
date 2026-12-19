@@ -1,4 +1,4 @@
-import { control } from '../../engines'
+import * as control from '../../engines/control'
 import type { Doc } from '../../workspace'
 import { toDiagram, type ControlItem } from './model'
 

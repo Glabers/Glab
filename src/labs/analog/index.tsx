@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { circuit } from '../../engines'
+import * as circuit from '../../engines/circuit'
 import { useUi } from '../../workspace'
 import { CircuitLab } from '../circuit-common/CircuitLab'
 import { circuitPresets, useCircuitT } from '../circuit-common/i18n'

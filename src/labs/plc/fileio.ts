@@ -1,4 +1,4 @@
-import { plc } from '../../engines'
+import * as plc from '../../engines/plc'
 import { deepEqual } from './deepEqual'
 import type { MetaItem } from './model'
 

@@ -1,4 +1,4 @@
-import { control } from '../../engines'
+import * as control from '../../engines/control'
 import { createWorkspace } from '../../workspace'
 import { controlAdapter } from './adapter'
 import { ControlLab } from './ControlLab'

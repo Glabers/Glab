@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
-import { arduino } from '../../engines'
+import * as arduino from '../../engines/arduino'
 import { createWorkspace, type Doc as WsDoc, type WorkspaceApi } from '../../workspace'
 import {
   adapter,

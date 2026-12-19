@@ -1,4 +1,4 @@
-import { circuit } from '../../engines'
+import * as circuit from '../../engines/circuit'
 import { distToSegment, GRID, snap, type Point, type Rect } from '../../workspace'
 
 export type Part = circuit.Part

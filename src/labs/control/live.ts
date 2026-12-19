@@ -1,4 +1,4 @@
-import { control } from '../../engines'
+import * as control from '../../engines/control'
 import { labStore } from './labState'
 
 /** The running live simulation; module level so it survives tab switches like the board does. */
