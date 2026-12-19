@@ -286,6 +286,48 @@ describe('NE555 astable', () => {
     expect(Math.abs(meanHigh - 0.3584) / 0.3584).toBeLessThan(0.02)
   })
 
+  it('a 10 nF capacitor on CTRL only filters the internal 2/3 VCC reference: same period', () => {
+    const b = preset('ne555-astable')
+    // CTRL is at (60,40): wire it to a capacitor down to the ground rail at y = 140.
+    b.parts.push(mk('wire', 'wc', { x1: 60, y1: 40, x2: 100, y2: 40 }))
+    b.parts.push(mk('capacitor', 'cc', { x1: 100, y1: 40, x2: 100, y2: 140, capacitance: 10e-9 }))
+    b.parts.push(mk('ground', 'gc', { x1: 100, y1: 140 }))
+    b.net = bench(b.parts).net
+    const t555 = b.parts.find((p) => p.type === 'timer555')!.id
+    const rises: number[] = []
+    let last = false
+    run(b, 6, 1 / 60, (f) => {
+      const q = reading(f, t555).logic
+      if (q && !last) rises.push(f.time)
+      last = q
+    })
+    expect(reading(b.frame!, t555).v[4]).toBeCloseTo(10 / 3, 2)
+    const periods = rises.slice(2).map((t, k) => t - rises[k + 1])
+    expect(periods.length).toBeGreaterThanOrEqual(5)
+    const mean = periods.reduce((s, p) => s + p, 0) / periods.length
+    expect(Math.abs(mean - 0.6954) / 0.6954).toBeLessThan(0.02)
+  })
+
+  it('TRIG held below 1/3 VCC keeps the output high even with THRS above 2/3 VCC', () => {
+    const b = bench([
+      mk('vsource', 'v', { x1: -200, y1: -100, x2: -200, y2: 140, voltage: 5 }),
+      mk('ground', 'g', { x1: -200, y1: 140 }),
+      mk('timer555', 't', { x: 0, y: 0 }),
+      mk('wire', 'top', { x1: -200, y1: -100, x2: 60, y2: -100 }),
+      mk('wire', 'rst', { x1: -60, y1: -40, x2: -60, y2: -100 }),
+      mk('wire', 'vcc', { x1: 60, y1: -40, x2: 60, y2: -100 }),
+      mk('wire', 'thr', { x1: -60, y1: -20, x2: -100, y2: -20 }),
+      mk('wire', 'thr2', { x1: -100, y1: -20, x2: -100, y2: -100 }),
+      mk('wire', 'trg', { x1: -60, y1: 20, x2: -60, y2: 140 }),
+      mk('wire', 'gnd', { x1: -200, y1: 140, x2: -60, y2: 140 }),
+    ])
+    let low = false
+    run(b, 0.5, 1 / 60, (f) => {
+      if (f.time > 0.05 && !reading(f, 't').logic) low = true
+    })
+    expect(low).toBe(false)
+  })
+
   it('pulling RST low holds the output low', () => {
     const b = preset('ne555-astable')
     // Move the reset wire off VCC and onto ground.

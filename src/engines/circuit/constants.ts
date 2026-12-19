@@ -23,6 +23,9 @@ export const FLOW_MIN_I = 1e-7
 /** NE555 discharge transistor on-resistance (ohms). */
 export const TIMER555_RDIS = 15
 
+/** Each of the three resistors of the NE555 internal divider VCC - CTRL - (1/3 tap) - GND (ohms). */
+export const TIMER555_RDIV = 5000
+
 /** LED diode model per colour: emission coefficient n and saturation current Is. */
 export const LED_MODELS = {
   red: { n: 2.0, is: 4e-18, vf: 1.85 },

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { partCenter, partPins, pointKey, rotatePoint, snapToGrid } from './geometry.ts'
 import { buildWireSegments, compileCircuit } from './netlist.ts'
 import { makePart, normalizePart } from './parts.ts'
+import { stepCircuit } from './simulator.ts'
+import { createSimState } from './state.ts'
 import { mk } from './testUtils.ts'
 
 describe('geometry', () => {
@@ -71,6 +73,44 @@ describe('parts', () => {
     expect(p.rot).toBe(90)
     expect(p.ledColor).toBe('red')
     expect(p.closed).toBe(false)
+  })
+
+  it('rejects inherited object keys as LED colours', () => {
+    expect(normalizePart({ type: 'led', ledColor: 'toString' })!.ledColor).toBe('red')
+    expect(normalizePart({ type: 'led', ledColor: 'blue' })!.ledColor).toBe('blue')
+  })
+
+  it('new ids never collide with ids loaded from a saved board', () => {
+    const loaded = normalizePart({ type: 'resistor', id: 'resistor_900001' })!
+    expect(loaded.id).toBe('resistor_900001')
+    const fresh = makePart('resistor')
+    expect(fresh.id).not.toBe(loaded.id)
+    expect(Number(fresh.id.split('_')[1])).toBeGreaterThan(900001)
+  })
+})
+
+describe('duplicate ids', () => {
+  it('two parts with the same id keep separate state and readings', () => {
+    // Two independent RC loops whose capacitors share the id "c".
+    const loop = (x: number, r: number) => [
+      mk('vsource', `v${x}`, { x1: x, y1: -60, x2: x, y2: 60, voltage: 10 }),
+      mk('resistor', `r${x}`, { x1: x, y1: -60, x2: x + 60, y2: -60, resistance: r }),
+      mk('capacitor', 'c', { x1: x + 60, y1: -60, x2: x + 60, y2: 60, capacitance: 100e-6 }),
+      mk('wire', `w${x}`, { x1: x + 60, y1: 60, x2: x, y2: 60 }),
+      mk('ground', `g${x}`, { x1: x, y1: 60 }),
+    ]
+    const parts = [...loop(0, 1000), ...loop(400, 100)]
+    const net = compileCircuit(parts)
+    expect(net.duplicateIds).toEqual(['c'])
+    expect(net.keys[2]).toBe('c')
+    expect(net.keys[7]).not.toBe('c')
+    const state = createSimState()
+    let f = stepCircuit(net, state, 1e-3)
+    for (let k = 0; k < 99; k++) f = stepCircuit(net, state, 1e-3)
+    const vc = (key: string) => f.parts.get(key)!.v[0] - f.parts.get(key)!.v[1]
+    // t = 0.1 s: τ = 0.1 s gives 6.32 V, τ = 0.01 s gives ~10 V.
+    expect(Math.abs(vc(net.keys[2]) - 6.32)).toBeLessThan(0.05)
+    expect(vc(net.keys[7])).toBeGreaterThan(9.9)
   })
 })
 

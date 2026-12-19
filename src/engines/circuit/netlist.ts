@@ -4,6 +4,8 @@ import { NONLINEAR_TYPES, type Part } from './parts.ts'
 /** A piece of a drawn wire between two connection points (wire ends, T-joins, pins on the wire). */
 export interface WireSegment {
   wireId: string
+  /** Index of the wire in Netlist.parts. */
+  part: number
   x1: number
   y1: number
   x2: number
@@ -36,6 +38,13 @@ export interface FlowComponent {
 
 export interface Netlist {
   parts: readonly Part[]
+  /**
+   * Key of each part in SimState and CircuitFrame.parts: its id, or `<id>#<n>` for the n-th repeat of an id
+   * already used by an earlier part (a damaged or hand-edited save).
+   */
+  keys: string[]
+  /** Ids used by more than one part. */
+  duplicateIds: string[]
   /** Point key of every pin, per part. */
   pinKeys: string[][]
   /** MNA node of every pin, per part; -1 is the reference (ground). */
@@ -79,7 +88,8 @@ export function buildWireSegments(parts: readonly Part[]): { segments: WireSegme
     else degree.set(k, { x, y, n: 1 })
   }
 
-  for (const p of parts) {
+  for (let pi = 0; pi < parts.length; pi++) {
+    const p = parts[pi]
     if (p.type !== 'wire') {
       for (const pin of partPins(p)) inc(pointKey(pin.x, pin.y), Math.round(pin.x), Math.round(pin.y))
       continue
@@ -102,7 +112,7 @@ export function buildWireSegments(parts: readonly Part[]): { segments: WireSegme
       const k2 = pointKey(b.x, b.y)
       inc(k1, a.x, a.y)
       inc(k2, b.x, b.y)
-      segments.push({ wireId: p.id, x1: a.x, y1: a.y, x2: b.x, y2: b.y, k1, k2, len })
+      segments.push({ wireId: p.id, part: pi, x1: a.x, y1: a.y, x2: b.x, y2: b.y, k1, k2, len })
     }
   }
 
@@ -209,8 +219,22 @@ export function compileCircuit(parts: readonly Part[]): Netlist {
   })
   const { adjacency, components } = buildFlowGraph(flowEdges, groundKeys)
 
+  const usedKeys = new Set<string>()
+  const ids = new Set<string>()
+  const duplicateIds = new Set<string>()
+  const keys = parts.map((p) => {
+    if (ids.has(p.id)) duplicateIds.add(p.id)
+    ids.add(p.id)
+    let key = p.id
+    for (let n = 1; usedKeys.has(key); n++) key = `${p.id}#${n}`
+    usedKeys.add(key)
+    return key
+  })
+
   return {
     parts,
+    keys,
+    duplicateIds: [...duplicateIds],
     pinKeys,
     pinNodes,
     pinAttached,

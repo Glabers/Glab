@@ -83,6 +83,47 @@ describe('truth table', () => {
     for (const row of r.table.rows) expect(row.outputs).toEqual([q])
   })
 
+  for (const n of [4, 6]) {
+    it(`waits for a chain of ${n} inverters: output equals the input`, () => {
+      const parts = [mk('logic_in', 'A', { x: -200, y: 0 }), mk('wire', 'w0', { x1: -160, y1: 0, x2: -60, y2: 0 })]
+      for (let k = 0; k < n; k++) {
+        parts.push(mk('not', `n${k}`, { x: k * 200, y: 0 }))
+        parts.push(mk('wire', `w${k + 1}`, { x1: k * 200 + 60, y1: 0, x2: k * 200 + 140, y2: 0 }))
+      }
+      parts.push(mk('logic_probe', 'Y', { x: n * 200 - 20, y: 0 }))
+      const b = bench(parts)
+      run(b, 0.1)
+      // Also without the minimum settle time: the gate outputs alone must keep the row open.
+      for (const opts of [{}, { minSettleTime: 0 }]) {
+        const r = generateTruthTable(b.net, b.state, opts)
+        if (!r.ok) throw new Error(r.reason)
+        expect(r.table.rows.map((row) => [row.inputs[0], row.outputs[0], row.settled])).toEqual([
+          [0, 0, true],
+          [1, 1, true],
+        ])
+      }
+    })
+  }
+
+  it('waits for an RC delay (10 kΩ, 1 µF, τ = 10 ms) before a buffer', () => {
+    const b = bench([
+      mk('logic_in', 'A', { x: -200, y: 0 }),
+      mk('resistor', 'r', { x1: -160, y1: 0, x2: -60, y2: 0, resistance: 10000 }),
+      mk('capacitor', 'c', { x1: -60, y1: 0, x2: -60, y2: 100, capacitance: 1e-6 }),
+      mk('ground', 'g', { x1: -60, y1: 100 }),
+      mk('buffer', 'buf', { x: 0, y: 0 }),
+      mk('wire', 'wy', { x1: 60, y1: 0, x2: 120, y2: 0 }),
+      mk('logic_probe', 'Y', { x: 160, y: 0 }),
+    ])
+    run(b, 0.1)
+    const r = generateTruthTable(b.net, b.state)
+    if (!r.ok) throw new Error(r.reason)
+    expect(r.table.rows.map((row) => [row.inputs[0], row.outputs[0], row.settled])).toEqual([
+      [0, 0, true],
+      [1, 1, true],
+    ])
+  })
+
   it('reports missing inputs or outputs', () => {
     expect(generateTruthTable(bench([mk('logic_probe', 'y')]).net, bench([]).state)).toEqual({ ok: false, reason: 'no-inputs' })
     expect(generateTruthTable(bench([mk('logic_in', 'a')]).net, bench([]).state)).toEqual({ ok: false, reason: 'no-outputs' })

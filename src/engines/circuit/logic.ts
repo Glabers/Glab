@@ -80,7 +80,7 @@ export function evaluateLogic(ctx: LogicContext): Driver[] {
     switch (p.type) {
       case 'logic_in': {
         const s = st()
-        s.out = ctx.inputOverrides?.get(p.id) ?? p.logicState
+        s.out = ctx.inputOverrides?.get(net.keys[i]) ?? p.logicState
         drive(0, level(s.out))
         break
       }
@@ -164,14 +164,18 @@ export function evaluateLogic(ctx: LogicContext): Driver[] {
         const vCtrl = pinV(4)
         const vThrs = pinV(5)
         const vVccRaw = pinV(7)
-        // An unpowered 555 still runs from an assumed 5 V supply, as in the prototype.
-        const vVcc = att[7] && vVccRaw > vGnd + 1.0 ? vVccRaw : vGnd + 5.0
+        // Powered, CTRL is a real node of the internal 5k/5k/5k divider (stamped in the simulator).
+        // Unpowered, the 555 still runs from an assumed 5 V supply, as in the prototype.
+        const powered = att[7] && vVccRaw > vGnd + 1.0
+        const vVcc = powered ? vVccRaw : vGnd + 5.0
         const span = Math.max(1.0, vVcc - vGnd)
-        const upper = att[4] ? vCtrl : vGnd + (2 / 3) * span
-        const lower = att[4] ? vGnd + (vCtrl - vGnd) * 0.5 : vGnd + (1 / 3) * span
+        const useCtrl = powered || att[4]
+        const upper = useCtrl ? vCtrl : vGnd + (2 / 3) * span
+        const lower = useCtrl ? vGnd + (vCtrl - vGnd) * 0.5 : vGnd + (1 / 3) * span
+        // Reset wins, then a low trigger (output stays high while TRIG < 1/3), then threshold.
         if (att[3] && vRst - vGnd < 0.7) s.q = false
-        else if (vThrs > upper) s.q = false
         else if (vTrig < lower) s.q = true
+        else if (vThrs > upper) s.q = false
         s.out = s.q
         drive(2, s.q ? vVcc : vGnd)
         break

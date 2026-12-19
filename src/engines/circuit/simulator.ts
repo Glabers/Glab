@@ -1,4 +1,4 @@
-import { GMIN, LOGIC_MID_V, LOGIC_ROUT, TIMER555_RDIS } from './constants.ts'
+import { GMIN, LOGIC_MID_V, LOGIC_ROUT, TIMER555_RDIS, TIMER555_RDIV } from './constants.ts'
 import {
   evalBjt,
   evalDiode,
@@ -25,7 +25,7 @@ export interface StepOptions {
   maxNewtonIterations?: number
   /** Evaluate clocks at this fixed time instead of the running time (truth-table sweep). */
   holdClocksAt?: number
-  /** Logic input levels that replace Part.logicState without touching the parts. */
+  /** Logic input levels by Netlist.keys entry that replace Part.logicState without touching the parts. */
   inputOverrides?: ReadonlyMap<string, boolean>
 }
 
@@ -85,6 +85,7 @@ export interface CircuitFrame {
   status: SolveStatus
   /** Voltage of every connection point by point key. */
   nodeV: ReadonlyMap<string, number>
+  /** By Netlist.keys: the part id, unless the id is repeated on the board. */
   parts: ReadonlyMap<string, PartReading>
   segments: SegmentReading[]
   junctions: Point[]
@@ -100,12 +101,12 @@ interface Workspace {
 
 function stateOfParts(net: Netlist, state: SimState): PartState[] {
   const live = new Set<string>()
-  const list = net.parts.map((p) => {
-    live.add(p.id)
-    let s = state.parts.get(p.id)
+  const list = net.keys.map((key) => {
+    live.add(key)
+    let s = state.parts.get(key)
     if (!s) {
       s = newPartState()
-      state.parts.set(p.id, s)
+      state.parts.set(key, s)
     }
     return s
   })
@@ -149,7 +150,7 @@ export function advance(net: Netlist, state: SimState, dt: number, opts: StepOpt
   }
   parts.forEach((p, i) => {
     const b = net.branchOf[i]
-    if (b >= 0) x[b] = p.type === 'inductor' ? ps[i].indI : (state.branchI.get(p.id) ?? 0)
+    if (b >= 0) x[b] = p.type === 'inductor' ? ps[i].indI : (state.branchI.get(net.keys[i]) ?? 0)
   })
 
   const ws: Workspace = { a: new Float64Array(N * N), rhs: new Float64Array(N), xNew: new Float64Array(N) }
@@ -208,7 +209,7 @@ export function advance(net: Netlist, state: SimState, dt: number, opts: StepOpt
   state.nodeV = nodeV
   parts.forEach((p, i) => {
     const b = net.branchOf[i]
-    if (b >= 0 && p.type !== 'inductor') state.branchI.set(p.id, x[b])
+    if (b >= 0 && p.type !== 'inductor') state.branchI.set(net.keys[i], x[b])
   })
   return { x, status, drivers, h, capCurrent }
 }
@@ -348,6 +349,8 @@ function assemble(
         break
       }
       case 'timer555':
+        stampG(nd[7], nd[4], 1 / TIMER555_RDIV)
+        stampG(nd[4], nd[0], 1 / (2 * TIMER555_RDIV))
         if (!ps[i].q) stampG(nd[6], nd[0], 1 / TIMER555_RDIS)
         break
       default:
@@ -404,7 +407,7 @@ function buildFrame(net: Netlist, state: SimState, r: AdvanceResult): CircuitFra
     const nd = net.pinNodes[i]
     const v = Array.from(nd, vOf)
     const rd = emptyReading(v)
-    const st = state.parts.get(p.id) ?? newPartState()
+    const st = state.parts.get(net.keys[i]) ?? newPartState()
     const two = (cur: number) => {
       rd.i = cur
       rd.pinI = [cur, -cur]
@@ -479,6 +482,13 @@ function buildFrame(net: Netlist, state: SimState, r: AdvanceResult): CircuitFra
       case 'timer555':
         rd.q = st.q
         rd.logic = st.q
+        {
+          const iTop = (v[7] - v[4]) / TIMER555_RDIV
+          const iBottom = (v[4] - v[0]) / (2 * TIMER555_RDIV)
+          rd.pinI[7] += iTop
+          rd.pinI[4] += iBottom - iTop
+          rd.pinI[0] -= iBottom
+        }
         if (!st.q) {
           const iDis = (v[6] - v[0]) / TIMER555_RDIS
           rd.pinI[6] += iDis
@@ -509,7 +519,7 @@ function buildFrame(net: Netlist, state: SimState, r: AdvanceResult): CircuitFra
         if (p.type !== 'wire' && p.type !== 'ground' && p.type !== 'switch' && p.type !== 'spdt') rd.logic = st.out
         break
     }
-    readings.set(p.id, rd)
+    readings.set(net.keys[i], rd)
     list.push(rd)
   }
 
@@ -528,8 +538,7 @@ function buildFrame(net: Netlist, state: SimState, r: AdvanceResult): CircuitFra
     }),
   )
   for (const s of segments) {
-    const w = readings.get(s.wireId)
-    if (!w) continue
+    const w = list[s.part]
     if (Math.abs(s.current) > Math.abs(w.i)) w.i = s.current
     if (s.logicDir !== 0) {
       w.logicDir = s.logicDir

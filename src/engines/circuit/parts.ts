@@ -142,6 +142,13 @@ export type PartInit = Partial<Omit<Part, 'type'>>
 
 let nextId = 1
 
+/** Moves the id counter past `<anything>_<n>` ids seen (e.g. from a loaded board) so new ids don't repeat them. */
+function reserveId(id: string): void {
+  const m = /_(\d+)$/.exec(id)
+  // The counter never reaches 1e9, so larger suffixes can't collide and are ignored.
+  if (m && Number(m[1]) < 1e9) nextId = Math.max(nextId, Number(m[1]) + 1)
+}
+
 /** Creates a part with the prototype's defaults; any field in `init` overrides them. */
 export function makePart(type: PartType, init: PartInit = {}): Part {
   const def: Part = {
@@ -202,9 +209,12 @@ function normalizeFields(def: Part, init: PartInit): Part {
   }
   const rotRaw = num('rot')
   const rot = ((((Math.round(rotRaw / 90) * 90) % 360) + 360) % 360) as Rotation
-  const ledColor = typeof init.ledColor === 'string' && init.ledColor in LED_MODELS ? init.ledColor : def.ledColor
+  const ledColor =
+    typeof init.ledColor === 'string' && Object.hasOwn(LED_MODELS, init.ledColor) ? init.ledColor : def.ledColor
+  const id = typeof init.id === 'string' && init.id ? init.id : def.id
+  reserveId(id)
   return {
-    id: typeof init.id === 'string' && init.id ? init.id : def.id,
+    id,
     type: def.type,
     x: num('x'),
     y: num('y'),

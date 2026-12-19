@@ -15,7 +15,7 @@ export interface PartState {
 }
 
 /**
- * Everything the solver carries from one step to the next. Keyed by part id and board point,
+ * Everything the solver carries from one step to the next. Keyed by part key (Netlist.keys) and board point,
  * so it survives recompiling the netlist after an edit.
  */
 export interface SimState {

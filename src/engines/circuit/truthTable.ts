@@ -34,8 +34,11 @@ export type TruthTableResult = { ok: true; table: TruthTable } | { ok: false; re
 export interface TruthTableOptions {
   /** Default 5 (32 rows). */
   maxInputs?: number
-  /** Sub-step used while settling each row (s). Default 0.1 ms, short enough that capacitors barely move. */
+  /** Sub-step used while settling each row (s). Default 1 ms. */
   settleStep?: number
+  /** Each row runs at least this long so slow analog paths (RC delays) reach their level. Default 40 ms. */
+  minSettleTime?: number
+  /** Default 400 steps (0.4 s at the default step); rows still changing then are marked unsettled. */
   maxSettleSteps?: number
   /** Consecutive unchanged sub-steps that count as settled. */
   stableSteps?: number
@@ -49,7 +52,8 @@ export interface TruthTableOptions {
  */
 export function generateTruthTable(net: Netlist, state: SimState, opts: TruthTableOptions = {}): TruthTableResult {
   const maxInputs = Math.max(1, Math.floor(opts.maxInputs ?? 5))
-  const settleStep = opts.settleStep ?? 1e-4
+  const settleStep = opts.settleStep ?? 1e-3
+  const minSettle = Math.max(0, opts.minSettleTime ?? 0.04)
   const maxSettle = Math.max(1, Math.floor(opts.maxSettleSteps ?? 400))
   const stableNeeded = Math.max(1, Math.floor(opts.stableSteps ?? 3))
 
@@ -61,18 +65,21 @@ export function generateTruthTable(net: Netlist, state: SimState, opts: TruthTab
 
   const probeKeys = outputs.map((p) => net.pinKeys[net.parts.indexOf(p)][0])
   const readOutputs = (s: SimState) => probeKeys.map((k) => ((s.nodeV.get(k) ?? 0) >= LOGIC_MID_V ? 1 : 0) as 0 | 1)
+  // Every logic level in the circuit, not only the probes: a change still travelling down a gate chain
+  // must keep the row from counting as settled.
   const signature = (s: SimState) => {
     let sig = readOutputs(s).join('')
-    for (const ps of s.parts.values()) sig += ps.q ? '1' : '0'
+    for (const ps of s.parts.values()) sig += (ps.out ? '1' : '0') + (ps.q ? '1' : '0')
     return sig
   }
 
   const holdAt = state.time
   const rows: TruthTableRow[] = []
   const total = 1 << inputs.length
+  const inputKeys = inputs.map((p) => net.keys[net.parts.indexOf(p)])
   for (let mask = 0; mask < total; mask++) {
     const levels = inputs.map((_, bi) => ((mask >> (inputs.length - 1 - bi)) & 1) as 0 | 1)
-    const overrides = new Map(inputs.map((p, bi) => [p.id, levels[bi] === 1]))
+    const overrides = new Map(inputKeys.map((key, bi) => [key, levels[bi] === 1]))
     const s = cloneSimState(state)
     let last = ''
     let stable = 0
@@ -82,7 +89,7 @@ export function generateTruthTable(net: Netlist, state: SimState, opts: TruthTab
       const sig = signature(s)
       stable = sig === last ? stable + 1 : 0
       last = sig
-      if (stable >= stableNeeded) {
+      if (stable >= stableNeeded && (k + 1) * settleStep >= minSettle - 1e-12) {
         settled = true
         break
       }
