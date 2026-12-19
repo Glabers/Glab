@@ -126,6 +126,15 @@ describe('connecting blocks', () => {
     expect(find(ws, 'step')).toMatchObject({ x: -200, y: 0 })
   })
 
+  it('a new line keeps the chosen preset and its explanation', () => {
+    const { ws } = renderLab(board())
+    act(() => ws.setPreset('p-first-order'))
+    pointer('pointerDown', -154, 0)
+    pointer('pointerUp', -39, 0)
+    expect(conns(ws)).toHaveLength(1)
+    expect(ws.store.getState().presetId).toBe('p-first-order')
+  })
+
   it('releasing away from an input adds nothing; Escape cancels a drag', () => {
     const { ws } = renderLab(board())
     pointer('pointerDown', -154, 0)

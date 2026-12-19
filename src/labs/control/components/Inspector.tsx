@@ -4,7 +4,6 @@ import { control } from '../../../engines'
 import { useWorkspace, type WorkspaceApi } from '../../../workspace'
 import { fmt } from '../adapter'
 import { resultFor } from '../analysis'
-import { commitItems } from '../edit'
 import { useLab } from '../labState'
 import { blockLabel, isBlock, SOURCE_WAVES, toggleSumInputs, type BlockItem, type ControlItem } from '../model'
 
@@ -165,7 +164,7 @@ function SumFields({ item, ws }: { item: Extract<BlockItem, { type: 'sum' }>; ws
           {t('sum.toggleSign', { n: i + 1, sign: s < 0 ? '−' : '+' })}
         </button>
       ))}
-      <button type="button" className="ws-btn" onClick={() => commitItems(ws, toggleSumInputs(ws.doc().items, item.id))}>
+      <button type="button" className="ws-btn" onClick={() => ws.editItems(toggleSumInputs(ws.doc().items, item.id))}>
         {t('sum.inputs', { count: signs.length })}
       </button>
     </div>

@@ -1,6 +1,5 @@
 import { useEffect, type RefObject } from 'react'
 import { SELECT_TOOL, type Point, type WorkspaceApi } from '../../workspace'
-import { commitItems } from './edit'
 import { drawState } from './labState'
 import { hitPort, withConnection, type ControlItem } from './model'
 
@@ -37,7 +36,7 @@ export function usePortWiring(rootRef: RefObject<HTMLElement | null>, ws: Worksp
       window.removeEventListener('blur', onBlur)
       if (target?.kind === 'in') {
         const next = withConnection(ws.doc().items, d.from, target.blockId, target.port, ws.newId('conn'))
-        if (next) commitItems(ws, next)
+        if (next) ws.editItems(next)
       }
       redraw()
     }
