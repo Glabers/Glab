@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { control } from '../../engines'
 import i18n from '../../i18n'
 import { createWorkspace, SELECT_TOOL, ui, type WorkspaceApi } from '../../workspace'
+import { fireMediaChange, setNarrow } from '../../test/matchMedia'
 import { resetUi } from '../../workspace/uiStore'
 import { controlAdapter } from './adapter'
 import { ControlLab } from './ControlLab'
@@ -35,16 +36,7 @@ const pointer = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', x: number, y
   fireEvent[type](canvas(), { pointerId: 1, button: 0, pointerType: 'mouse', ...toScreen(x, y) })
 const closedLoop = () => screen.getByTestId('tf-closed').textContent
 
-const realMatchMedia = window.matchMedia
-
 beforeEach(async () => {
-  // jsdom's window is 1024 px wide, which the workspace treats as a narrow screen with closed panels.
-  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: false,
-    media: query,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  })) as unknown as typeof window.matchMedia
   resetUi()
   stopLive()
   labStore.setState({ plot: 'time', live: false, stepValue: 1, signals: {} })
@@ -52,7 +44,6 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  window.matchMedia = realMatchMedia
   stopLive()
   await i18n.changeLanguage('he')
 })
@@ -88,12 +79,7 @@ describe('palette', () => {
   })
 
   it('on a narrow screen the palette closes after a block is added', async () => {
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: true,
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    })) as unknown as typeof window.matchMedia
+    setNarrow(true)
     const { ws, user } = renderLab([])
     await user.click(screen.getByRole('button', { name: 'Parts' }))
     const gain = screen.getByRole('button', { name: 'Gain' })
@@ -281,13 +267,6 @@ describe('dock', () => {
   })
 
   it('the plot canvas follows a change of device pixel ratio', () => {
-    const listeners: { query: string; cb: () => void }[] = []
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      addEventListener: (_: string, cb: () => void) => listeners.push({ query, cb }),
-      removeEventListener: (_: string, cb: () => void) => listeners.splice(listeners.findIndex((l) => l.cb === cb), 1),
-    })) as unknown as typeof window.matchMedia
     const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
     const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(150)
     const realDpr = window.devicePixelRatio
@@ -296,9 +275,7 @@ describe('dock', () => {
       const plot = screen.getByRole('img', { name: 'Time response' }) as HTMLCanvasElement
       expect(plot.width).toBe(300)
       Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true })
-      act(() => {
-        for (const l of listeners.filter((l) => l.query.startsWith('(resolution'))) l.cb()
-      })
+      act(() => fireMediaChange((q) => q.startsWith('(resolution')))
       expect(plot.width).toBe(600)
       expect(plot.height).toBe(300)
     } finally {

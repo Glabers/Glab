@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../i18n'
+import { fireMediaChange, setNarrow } from '../../test/matchMedia'
 import { demoAdapter, demoBoard, type DemoBlock, type DemoItem } from '../demo/demoAdapter'
 import { buildSaveFile } from '../fileio'
 import { createWorkspace, type Workspace as WorkspaceApi } from '../store'
@@ -86,23 +87,12 @@ function pointer(type: 'pointerDown' | 'pointerMove' | 'pointerUp', x: number, y
   fireEvent[type](canvas(), { pointerId: 1, button: 0, clientX: x, clientY: y, pointerType: 'mouse', ...over })
 }
 
-function mockNarrow(matches: boolean) {
-  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches,
-    media: query,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  })) as unknown as typeof window.matchMedia
-}
-
 beforeEach(async () => {
   resetUi()
   await i18n.changeLanguage('en')
 })
 
 afterEach(async () => {
-  // @ts-expect-error jsdom has no matchMedia; remove any mock so other tests see the default
-  delete window.matchMedia
   vi.restoreAllMocks()
   await i18n.changeLanguage('he')
 })
@@ -299,7 +289,7 @@ describe('panels', () => {
   })
 
   it('below 1080px both panels start closed and opening one closes the other', async () => {
-    mockNarrow(true)
+    setNarrow(true)
     const { user } = renderWorkspace()
     expect(screen.queryByRole('complementary')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Parts' }))
@@ -337,18 +327,11 @@ describe('pointer tracking', () => {
   it('redraws at the new pixel ratio when devicePixelRatio changes without a resize', () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400)
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300)
-    const listeners: (() => void)[] = []
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      addEventListener: (_: string, cb: () => void) => listeners.push(cb),
-      removeEventListener: vi.fn(),
-    })) as unknown as typeof window.matchMedia
     const dpr = vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(1)
     renderWorkspace()
     expect(canvas().width).toBe(400)
     dpr.mockReturnValue(2)
-    act(() => listeners.forEach((cb) => cb()))
+    act(() => fireMediaChange((q) => q.startsWith('(resolution')))
     expect(canvas().width).toBe(800)
   })
 })

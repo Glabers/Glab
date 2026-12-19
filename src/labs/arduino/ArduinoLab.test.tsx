@@ -52,16 +52,7 @@ function frames(ms: number) {
 const editor = () => screen.getByRole('textbox', { name: 'Sketch code' }) as HTMLTextAreaElement
 const serial = () => screen.getByTestId('serial-log')
 
-const realMatchMedia = window.matchMedia
-
 beforeEach(async () => {
-  // A desktop-width window, so both side panels are laid out open.
-  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: false,
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  })) as unknown as typeof window.matchMedia
   ui.setPaletteOpen(true)
   ui.setInspectorOpen(true)
   scene.mode = 'ok'
@@ -72,7 +63,6 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.restoreAllMocks()
-  window.matchMedia = realMatchMedia
 })
 afterAll(() => i18n.changeLanguage('he'))
 

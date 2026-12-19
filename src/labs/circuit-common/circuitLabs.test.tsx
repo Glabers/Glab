@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { circuit } from '../../engines'
 import i18n from '../../i18n'
 import { ui } from '../../workspace'
@@ -53,15 +53,7 @@ function step(rt = analogRuntime, frames = 10) {
   })
 }
 
-const realMatchMedia = window.matchMedia
 beforeEach(async () => {
-  // jsdom's window is 1024px wide, which the workspace treats as narrow (panels closed); test the desktop layout.
-  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: false,
-    media: query,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  })) as unknown as typeof window.matchMedia
   resetUi()
   // Paused, so the animation loop doesn't step the runtime behind the tests' backs; tests step it themselves.
   ui.togglePlay()
@@ -76,7 +68,6 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  window.matchMedia = realMatchMedia
   await i18n.changeLanguage('he')
 })
 
