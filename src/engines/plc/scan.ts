@@ -6,6 +6,7 @@ import {
   MEMORY_TAGS,
   TIMER_TAGS,
   isCounterTag,
+  isTag,
   isTimerTag,
   type CounterTag,
   type InputTag,
@@ -100,9 +101,11 @@ export function toggleInput(state: PlcState, tag: InputTag): PlcState {
 }
 
 function evalContact(cell: Contact | undefined, tags: Record<Tag, boolean>, prev: Record<Tag, boolean>): boolean {
-  if (!cell || cell.type === 'EMPTY' || cell.tag === '') return true
-  const cur = tags[cell.tag]
-  const was = prev[cell.tag]
+  if (!cell || cell.type === 'EMPTY') return true
+  // An address outside the tag space (unchecked data) reads as off.
+  const known = isTag(cell.tag)
+  const cur = known && tags[cell.tag as Tag]
+  const was = known && prev[cell.tag as Tag]
   switch (cell.type) {
     case 'NO':
       return cur
@@ -112,6 +115,8 @@ function evalContact(cell: Contact | undefined, tags: Record<Tag, boolean>, prev
       return cur && !was
     case 'N':
       return !cur && was
+    default:
+      return true
   }
 }
 
@@ -131,14 +136,17 @@ export function scan(state: PlcState, program: Program, dt: number, options: Sca
 
   const power: RungPower[] = []
   for (const r of program.rungs) {
+    // Programs from outside may skip normalizeProgram: tolerate missing arrays and addresses.
+    const cols = r.cols ?? []
+    const rungBranches = r.branches ?? []
     const colIn: boolean[] = []
     const colOut: boolean[] = []
-    const branches: BranchPower[] = r.branches.map(() => ({ in: false, cells: [], out: false }))
+    const branches: BranchPower[] = rungBranches.map(() => ({ in: false, cells: [], out: false }))
     let rail = true
-    for (let c = 0; c < r.cols.length; c++) {
+    for (let c = 0; c < cols.length; c++) {
       colIn[c] = rail
-      let pass: boolean = rail && evalContact(r.cols[c], tags, prev)
-      r.branches.forEach((br, bi) => {
+      let pass: boolean = rail && evalContact(cols[c], tags, prev)
+      rungBranches.forEach((br, bi) => {
         if (br.toCol !== c) return
         const bp = branches[bi]
         bp.in = colIn[br.fromCol] ?? false
@@ -152,6 +160,10 @@ export function scan(state: PlcState, program: Program, dt: number, options: Sca
     }
     const pwr = rail
     const o = r.out
+    if (!o || !isTag(o.tag)) {
+      power.push({ colIn, colOut, branches, out: pwr })
+      continue
+    }
     switch (o.type) {
       case 'COIL':
         tags[o.tag] = pwr
