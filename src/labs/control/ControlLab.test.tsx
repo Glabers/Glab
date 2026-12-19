@@ -28,7 +28,8 @@ let n = 0
 const preset = (id: string) => buildPreset(control.CONTROL_PRESETS.find((p) => p.id === id)!, (t) => `${t}_p${++n}`)
 const block = (type: control.BlockType, id: string, x: number, y: number) => createBlockItem(type, id, { x, y })
 const conns = (ws: Ws) => ws.doc().items.filter((it) => it.type === 'conn')
-const find = (ws: Ws, type: string) => ws.doc().items.find((it) => it.type === type) as BlockItem
+const find = <T extends control.BlockType>(ws: Ws, type: T) =>
+  ws.doc().items.find((it) => it.type === type) as Extract<BlockItem, { type: T }>
 const canvas = () => document.querySelector('canvas.ws-canvas') as HTMLCanvasElement
 const pointer = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', x: number, y: number) =>
   fireEvent[type](canvas(), { pointerId: 1, button: 0, pointerType: 'mouse', ...toScreen(x, y) })
