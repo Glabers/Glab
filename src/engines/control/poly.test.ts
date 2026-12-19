@@ -57,6 +57,11 @@ describe('findRoots', () => {
     expect(r[1]).toMatchObject({ re: expect.closeTo(-1, 9), im: expect.closeTo(-2, 9) })
     expect(r[2]).toMatchObject({ re: expect.closeTo(-1, 9), im: expect.closeTo(2, 9) })
     expect(r[3]).toEqual({ re: 0, im: 0 })
+    // Double root at the origin (two integrators) must come out exact, not ~1e-8 off.
+    expect(sorted(findRoots([1, 3, 0, 0])).slice(1)).toEqual([
+      { re: 0, im: 0 },
+      { re: 0, im: 0 },
+    ])
   })
 
   it('handles a quadratic with widely spread roots without cancellation', () => {

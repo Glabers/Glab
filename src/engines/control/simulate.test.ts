@@ -62,6 +62,13 @@ describe('offline simulation', () => {
     res.y.forEach((v, i) => expect(v).toBeCloseTo(shifted.y[i], 9))
     for (const t of [0.6, 1, 2]) expect(sampleAt(res, t)).toBeCloseTo(1 - Math.exp(-(t - td) / 0.5), 2)
     expect(sampleAt(res, 0.43)).toBe(0)
+    // A ramp changes between samples, so a delay rounded to whole steps would differ here.
+    const ramp = (tStart: number) => createBlock('step', 'r', { wave: 'ramp', tStart })
+    const delayedRamp = simulateDiagram(openChain([createBlock('delay', 'd', { td }), createBlock('firstorder', 'p')], ramp(0)), {
+      dt: 0.01,
+    })
+    const shiftedRamp = simulateDiagram(openChain([createBlock('firstorder', 'p')], ramp(td)), { dt: 0.01 })
+    delayedRamp.y.forEach((v, i) => expect(v).toBeCloseTo(shiftedRamp.y[i], 9))
   })
 
   it('saturation limits the actuator: integrator output rises no faster than k * satMax', () => {
