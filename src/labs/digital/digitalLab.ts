@@ -14,7 +14,7 @@ export const digitalWs = createWorkspace<Part>(createCircuitAdapter('digital', d
 })
 digitalWs.setPreset(FIRST.id)
 
-// Only tools in this palette get hotkeys (the prototype's L/A/S/D picked analog parts here).
+// The prototype's L/A/S/D picked analog parts on this tab; only keys for tools in this palette are kept.
 const PALETTE: { group: 'control' | 'gates' | 'sequential' | 'helpers'; items: [string, string, string?][] }[] = [
   {
     group: 'control',
@@ -23,7 +23,7 @@ const PALETTE: { group: 'control' | 'gates' | 'sequential' | 'helpers'; items: [
       ['logic_in', '0/1'],
       ['clock', '⏱'],
       ['logic_probe', '◉'],
-      ['ground', '⏚'],
+      ['ground', '⏚', 'KeyG'],
     ],
   },
   {
@@ -55,7 +55,7 @@ const PALETTE: { group: 'control' | 'gates' | 'sequential' | 'helpers'; items: [
     items: [
       ['resistor', '∿', 'KeyR'],
       ['capacitor', '┤├', 'KeyC'],
-      ['vsource', '⊕'],
+      ['vsource', '⊕', 'KeyV'],
       ['led', '🔴'],
     ],
   },

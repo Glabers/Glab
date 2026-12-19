@@ -277,6 +277,14 @@ describe('digital lab', () => {
   const load = async (user: ReturnType<typeof userEvent.setup>, presetId: string) =>
     user.selectOptions(screen.getByRole('combobox', { name: 'Ready-made exercises' }), presetId)
 
+  it('G and V pick ground and the DC source, as in the prototype', async () => {
+    const user = renderLab('/digital')
+    await user.keyboard('g')
+    expect(digitalWs.store.getState().tool).toBe('ground')
+    await user.keyboard('v')
+    expect(digitalWs.store.getState().tool).toBe('vsource')
+  })
+
   it('clicking a logic input toggles it', () => {
     renderLab('/digital')
     act(() => digitalWs.setItems([mk('logic_in', { id: 'in', x: 0, y: 0, logicState: false })]))
