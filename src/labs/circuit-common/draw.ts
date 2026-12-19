@@ -103,7 +103,11 @@ export function drawPart(ctx: CanvasRenderingContext2D, p: Part, info: DrawInfo<
   if (p.type === 'wire') drawWire(c, p, r)
   else if (p.type === 'ground') drawGround(c, p)
   else if (isTwoTerminal(p.type)) drawTwoTerminal(c, p, r)
-  else drawBlock(c, p, r)
+  else {
+    ctx.save()
+    drawBlock(c, p, r)
+    ctx.restore()
+  }
   // Pin dots on top.
   ctx.fillStyle = sel ? SEL : '#64748b'
   for (const pin of circuit.partPins(p)) {

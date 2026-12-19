@@ -54,6 +54,7 @@ export class CircuitRuntime {
   version = 0
   private readonly listeners = new Set<Listener>()
   private lastNotify = 0
+  private trailing: ReturnType<typeof setTimeout> | null = null
   private readonly opts: RuntimeOptions
 
   constructor(opts: RuntimeOptions = {}) {
@@ -160,7 +161,13 @@ export class CircuitRuntime {
 
   private notify(force: boolean) {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now()
-    if (!force && now - this.lastNotify < NOTIFY_MS) return
+    if (!force && now - this.lastNotify < NOTIFY_MS) {
+      // Trailing update, so readouts show the last step after a pause instead of one up to NOTIFY_MS older.
+      this.trailing ??= setTimeout(() => this.notify(true), NOTIFY_MS - (now - this.lastNotify))
+      return
+    }
+    if (this.trailing !== null) clearTimeout(this.trailing)
+    this.trailing = null
     this.lastNotify = now
     this.version++
     for (const fn of this.listeners) fn()
