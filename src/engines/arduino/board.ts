@@ -215,6 +215,8 @@ export class Board implements Hardware {
   /** Holds the MCU in reset: every pin back to INPUT, tone and servo pulses off, UART off. */
   resetMcu(t: number) {
     this.updateServos(t)
+    // Bytes already sent by time t reach the monitor; the ones still queued are lost with the reset.
+    this.drain(t)
     this.resetPins()
     this.servoPin.clear()
     this.serialBegun = false
