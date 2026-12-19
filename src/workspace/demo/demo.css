@@ -1,0 +1,37 @@
+.demo-readouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+}
+
+.demo-readouts div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-card);
+  font-size: 12px;
+}
+
+.demo-readouts dt {
+  color: var(--text-sub);
+}
+
+.demo-readouts dd {
+  margin: 0;
+  color: var(--cyan);
+}
+
+.demo-hover {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.demo-hover strong {
+  color: var(--cyan);
+}

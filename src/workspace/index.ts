@@ -1,0 +1,11 @@
+// Public API of the shared lab workspace. Labs import from here only.
+export type { Camera, Doc, DrawInfo, LabAdapter, Point, Rect, SimView, ToolDef, WorkspaceItem } from './types'
+export { createWorkspace, useWorkspace, SELECT_TOOL } from './store'
+export type { EditOptions, Workspace as WorkspaceApi, WorkspaceOptions, WorkspaceState } from './store'
+export { Workspace } from './components/Workspace'
+export type { WorkspaceProps } from './components/Workspace'
+export type { Preset } from './components/Panels'
+export { ui, useUi, showToast } from './uiStore'
+export type { UiState } from './uiStore'
+export { GRID, snap, clamp, distToSegment, rectContains } from './geometry'
+export { formatEng } from './format'
