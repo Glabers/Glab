@@ -54,6 +54,25 @@ Covers phase 1 (the four simulation engines and the shared workspace UI) and pha
 | 2.13 | When a response counts as "settled" | Stays within 2% for the last 10% of the run and isn't drifting. Otherwise no settling time is shown. | A fixed window in seconds, or a slope test. | A few lines. | |
 | 2.14 | Lengthening the delay while live mode runs | The missing older history repeats the oldest stored value. | Treat it as zero. | One line. | |
 
+### Phase 3: Control lab screen
+
+| # | Topic | Chosen | Alternatives | Cost to change | Your call |
+|---|---|---|---|---|---|
+| 2.15 | First screen | Opens on preset 2, as in the original. | A blank board. | Trivial. | |
+| 2.16 | Adding a block | One click on the palette adds it at the middle of the view and selects it, ready to wire, as in the original. On phones the palette closes. Repeated adds step down-right so copies don't stack. | Pick a tool, then tap the board. | Small. | |
+| 2.17 | Live mode buttons | In the toolbar (on/off, flip the step input, disturbance). | A bar floating over the board (needs its own phone layout). | Small. | |
+| 2.18 | Flipping a block | Uses the shared rotate button and R key; the inspector explains it. | A button labelled "Flip" (needs a workspace change). | Small. | |
+| 2.19 | "Inject disturbance" without a d(t) block | Shows a message asking for one. | Add the disturbance at the plant input. | Small. | |
+| 2.20 | Starting live mode on a diagram that can't be simulated | Refused, with a message. | — | Small. | |
+| 2.21 | Metrics during live mode | The 10 s step-response metrics stay on screen. | Live metrics. | Medium. | |
+| 2.22 | Kept from the original | Block label editing and the slider ranges. | — | Small. | |
+| 2.23 | Sum block switched between 2 and 3 inputs | Its lines move to the new inputs. | Drop the lines. | Small. | |
+| 2.24 | Line colours when live mode is off | Taken from each block's output at the end of the 10 s run. | — | Small. | |
+| 2.25 | Problems on a block | Warning and "linearised" badges on the block itself. | Only in the inspector. | Small. | |
+| 2.26 | Plot tabs on phones | Icons only. | Text labels (the dock header then scrolls). | Trivial. | |
+| 2.27 | Typing a value the engine can't use (e.g. PID N = 0) | The field has the engine's minimum and the stored value is clamped to it. | Accept it and let the engine replace it silently (original). | Small. | |
+| 2.28 | Unused code found | `stepValue` in the lab store and the text keys `hoverIn` and `sum.sign` are never used. Left in place; delete? | Delete them. | Trivial. | |
+
 ## 3. PLC
 
 | # | Topic | Chosen | Alternatives | Cost to change | Your call |
