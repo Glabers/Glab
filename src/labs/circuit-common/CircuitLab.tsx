@@ -46,7 +46,7 @@ export function CircuitLab({ ns, ws, rt, tools, presets, legendText, dock, probe
         sim
         flow
         presets={presets}
-        renderInspector={(item, w) => <CircuitInspector ns={ns} item={item} ws={w} rt={probe ? rt : undefined} />}
+        renderInspector={(item, w) => <CircuitInspector key={item.id} ns={ns} item={item} ws={w} rt={probe ? rt : undefined} />}
         paletteExtra={<ToolHint ns={ns} ws={ws} />}
         legend={<CircuitLegend ns={ns} rt={rt} text={legendText} />}
         hoverReadout={(item) => <HoverCard ns={ns} rt={rt} item={item} mode={ns} />}

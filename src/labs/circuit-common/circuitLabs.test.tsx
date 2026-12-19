@@ -214,6 +214,20 @@ describe('simulation on the board', () => {
     expect(analogRuntime.reading('r')!.i).toBeCloseTo(0.005, 4)
   })
 
+  it('half-typed inspector text does not carry over to another part', async () => {
+    const user = renderLab('/analog')
+    act(() => {
+      analogWs.setItems([
+        mk('resistor', { id: 'r1', x1: 0, y1: 0, x2: 80, y2: 0, resistance: 1000 }),
+        mk('resistor', { id: 'r2', x1: 0, y1: 100, x2: 80, y2: 100, resistance: 1000 }),
+      ])
+      analogWs.setSelection(new Set(['r1']))
+    })
+    await user.clear(screen.getByLabelText('Resistance (Ω)'))
+    act(() => analogWs.setSelection(new Set(['r2'])))
+    expect(screen.getByLabelText('Resistance (Ω)')).toHaveValue(1000)
+  })
+
   it('warns about duplicate ids on the board', () => {
     renderLab('/analog')
     const [v, sw, r, w] = loopBoard(true)
