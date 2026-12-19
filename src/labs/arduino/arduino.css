@@ -29,6 +29,13 @@
   box-shadow: 0 0 0 1px var(--cyan);
 }
 
+@media (pointer: coarse) {
+  .ard-swatch {
+    inline-size: 32px;
+    block-size: 32px;
+  }
+}
+
 /* Viewport */
 .ard-viewport {
   position: relative;
