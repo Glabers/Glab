@@ -228,6 +228,15 @@ describe('simulation on the board', () => {
     expect(screen.getByLabelText('Resistance (Ω)')).toHaveValue(1000)
   })
 
+  it('hovering a wire shows the current through it', async () => {
+    renderLab('/analog')
+    act(() => analogWs.setItems(loopBoard(true)))
+    step()
+    act(() => analogWs.setHovered('w'))
+    const current = await screen.findByText('Current (I)')
+    expect(current.nextElementSibling).toHaveTextContent('10.00mA')
+  })
+
   it('warns about duplicate ids on the board', () => {
     renderLab('/analog')
     const [v, sw, r, w] = loopBoard(true)
