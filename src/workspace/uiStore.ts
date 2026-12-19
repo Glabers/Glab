@@ -31,6 +31,8 @@ export interface UiState {
   /** Height chosen by dragging; used when dockMode is 'custom'. */
   dockCustomPx: number
   installOpen: boolean
+  /** Last screen width class the panels were laid out for; null until a workspace first mounts. */
+  layoutNarrow: boolean | null
 
   clipboard: Clip<WorkspaceItem> | null
   pasteCount: number
@@ -49,6 +51,7 @@ const initial: UiState = {
   dockMode: 'normal',
   dockCustomPx: 210,
   installOpen: false,
+  layoutNarrow: null,
   clipboard: null,
   pasteCount: 0,
   toasts: [],
@@ -98,6 +101,12 @@ export const ui = {
   setInspectorOpen: (open: boolean, narrow = false) =>
     uiStore.setState((s) => ({ inspectorOpen: open, paletteOpen: open && narrow ? false : s.paletteOpen })),
   closePanels: () => uiStore.setState({ paletteOpen: false, inspectorOpen: false }),
+  /** Overlay panels start closed on a narrow screen and close when the window turns narrow; switching labs keeps them. */
+  syncLayout: (narrow: boolean) => {
+    const s = uiStore.getState()
+    if (s.layoutNarrow === narrow) return
+    uiStore.setState(narrow ? { layoutNarrow: narrow, paletteOpen: false, inspectorOpen: false } : { layoutNarrow: narrow })
+  },
 
   setDock: (patch: Partial<Pick<UiState, 'dockCollapsed' | 'dockMode' | 'dockCustomPx'>>) => uiStore.setState(patch),
   setInstallOpen: (open: boolean) => uiStore.setState({ installOpen: open }),

@@ -75,12 +75,7 @@ export function Workspace<I extends WorkspaceItem>({
     [ws, t, toolKeys, navigate],
   )
 
-  // Overlay panels start closed on narrow screens, and close when the window becomes narrow.
-  const wasNarrow = useRef<boolean | null>(null)
-  useEffect(() => {
-    if (narrow && wasNarrow.current !== true) ui.closePanels()
-    wasNarrow.current = narrow
-  }, [narrow])
+  useEffect(() => ui.syncLayout(narrow), [narrow])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
