@@ -141,6 +141,33 @@ Covers phase 1 (the four simulation engines and the shared workspace UI) and pha
 | 4.14 | Damaged circuit data | Bad parts dropped or set to defaults, always with a warning. | Reject the whole circuit. | Small. | |
 | 4.15 | Reset button after a crash | Reboots the sketch; after Stop it stays held in reset. | Reset always starts the sketch. | One line. | |
 
+### Phase 3: Arduino 3D lab screen
+
+| # | Topic | Chosen | Alternatives | Cost to change | Your call |
+|---|---|---|---|---|---|
+| 4.16 | Screen layout | Its own layout built from shared workspace pieces (panels, buttons, messages), because the shared board always draws a 2D canvas. | Add a slot for a custom view to the shared workspace. | Workspace change. | |
+| 4.17 | Panels | Parts panel on one side, code panel on the other, as in the original; the Serial Monitor sits inside the code panel. | Serial Monitor in the bottom panel. | Small. | |
+| 4.18 | Editing features | Undo/redo (buttons and Ctrl+Z / Ctrl+Y). No copy/paste and no save/load in this lab. | Add save/load of the board and sketch. | Medium. | |
+| 4.19 | Two parts in the same breadboard hole | Not allowed; pot and buzzer bodies also cover the rows next to them. Off-board parts get 4 slots per type. | 3D box overlap (rejects the Blink preset). | Small. | |
+| 4.20 | ◀ / ▶ move buttons | Jump to the next free column, skipping taken ones. | Refuse the move. | Small. | |
+| 4.21 | ◀ / ▶ in Hebrew | Same direction as English, since the 3D scene isn't mirrored. | Swap them. | Trivial. | |
+| 4.22 | What a click picks | The nearest thing hit (part, wire, reset button); in wiring mode only pins and holes. The original picked holes first, so parts were nearly impossible to select. | The original order. | Small. | |
+| 4.23 | Red reset button on the 3D board | Clicking it resets the sketch (in the original it did nothing). | No reset on the board. | Trivial. | |
+| 4.24 | LED glow | A glow sprite, not a light per LED (each new light slows every frame). | A light per LED, as the original. | Medium, and slower. | |
+| 4.25 | First screen | Preset 1 loaded and running, as in the original; not an undo step. | Empty board, stopped. | One line. | |
+| 4.26 | Preset part ids | Fresh ids on every load, so no pot or servo state carries over from another board. | Keep fixed ids. | Small. | |
+| 4.27 | Speed | Real time; Run/Stop is the only control, no shared speed slider. | Use the shared speed slider. | Small. | |
+| 4.28 | "Falling behind" warning | Shown when 2 or more frames lag within one second; one long frame is ignored. | Any lagging frame. | One constant. | |
+| 4.29 | Time while the tab is hidden | Skipped. | Let the engine catch up (up to 250 ms). | Small. | |
+| 4.30 | Buzzer sound | A tone at the sketch's frequency; a steady voltage plays 2300 Hz like an active buzzer. | Silent on a steady voltage (original). | One constant. | |
+| 4.31 | Distance sensor slider | 2-400 cm, the sensor's real range. | 4-180 cm (original). | Two constants. | |
+| 4.32 | Sketch error messages | The engine's message stays in English (the code is English); the label, line and column are translated. | Translate each message (needs error codes from the engine). | Medium. | |
+| 4.33 | Starting camera | Backs off until the whole bench fits the view, and refits on resize until the student moves the camera. | Fixed distance (crops the board on most screens). | Small. | |
+| 4.34 | New wire or part | Becomes the selection. | Keep the old selection. | Trivial. | |
+| 4.35 | Clear | Keeps the code in the editor and stops the sketch. | Also reset the code. | One line. | |
+| 4.36 | Undo across a preset load | Also swaps the code and preset back, without losing edits; a running sketch restarts with that code. | Board only. | Small. | |
+| 4.37 | Mouse buttons | Only a left click selects. | Any button. | One condition. | |
+
 ## 5. Shared workspace UI
 
 | # | Topic | Chosen | Alternatives | Cost to change | Your call |
