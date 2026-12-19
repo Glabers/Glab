@@ -13,7 +13,7 @@ Covers phase 1: the four simulation engines and the shared workspace UI. Later p
 
 | # | Question | Options | Recommendation | Your call |
 |---|---|---|---|---|
-| 0.1 | How are translations split between labs? | **a)** Each lab has its own he/en files (`src/labs/<lab>/i18n/`), loaded as a separate section. **b)** Everything stays in the single `he.ts` / `en.ts`. | **a)**: five labs will be built in parallel, and one shared file means constant merge conflicts. Cost: a small setup change in `src/i18n`. | |
+| 0.1 | How are translations split between labs? | **a)** Each lab has its own he/en files (`src/labs/<lab>/i18n/`), loaded as a separate section. **b)** Everything stays in the single `he.ts` / `en.ts`. | **a)**: five labs will be built in parallel, and one shared file means constant merge conflicts. **Already set up this way** so the lab work could start; switching to b) means merging the files back. | |
 | 0.2 | Where does preset text (names, explanations, labels) live? | **a)** Inside each engine's data, in both languages (how it's built now). **b)** Moved into the translation files. | **b)** if 0.1 = a: all text in one kind of place, easier to edit or add a language. Cost: moving ~150 strings across 3-4 engines, mechanical. | |
 
 ## 1. Circuits — analog and digital
