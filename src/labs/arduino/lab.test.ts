@@ -90,6 +90,34 @@ describe('presets', () => {
     runFor(lab, 200)
     expect(lab.store.getState().serialText).toContain('Blink Ready!')
   })
+
+  it('undoing a preset load brings back the board, the code and the preset; redo keeps edits to either code', () => {
+    const lab = createArduinoLab()
+    const blinkCode = lab.store.getState().code
+    const blinkItems = lab.ws.doc().items
+    lab.setCode(`${blinkCode}\n// mine`)
+    const servo = arduino.ARDUINO_PRESETS.find((p) => p.id === 'pot-servo')!
+    lab.loadPreset(servo.id)
+    lab.setCode(`${servo.code}\n// tweak`)
+
+    lab.ws.undo()
+    expect(lab.ws.doc().items).toBe(blinkItems)
+    expect(lab.store.getState().code).toBe(`${blinkCode}\n// mine`)
+    expect(lab.ws.store.getState().presetId).toBe('blink')
+
+    lab.ws.redo()
+    expect(lab.store.getState().code).toBe(`${servo.code}\n// tweak`)
+    expect(lab.ws.store.getState().presetId).toBe(servo.id)
+  })
+
+  it('undoing a later edit leaves the code alone', () => {
+    const lab = createArduinoLab()
+    lab.loadPreset('pot-servo')
+    lab.addPart('led_red')
+    lab.setCode('// mine')
+    lab.ws.undo()
+    expect(lab.store.getState().code).toBe('// mine')
+  })
 })
 
 describe('run, stop and errors', () => {

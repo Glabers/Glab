@@ -39,7 +39,7 @@ neither three.js nor engine code (checked by grepping the built files).
 
 | # | Chosen | Alternatives | Cost to change |
 | --- | --- | --- | --- |
-| 1 | Own layout built from the workspace CSS classes, `ui`/`useUi`, `showToast` and the workspace store; the `Workspace` component isn't used because it always renders the 2D canvas | Extend `Workspace` with a slot for a custom view | Workspace change (see below), then about 50 lines less here |
+| 1 | Own layout built from the workspace exports (`SidePanel`, `ToolButton`, `Toasts`, `ui`/`useUi`, `showToast`, `resolveShortcut`, the store); the `Workspace` component isn't used because it always renders the 2D canvas | Extend `Workspace` with a slot for a custom view | Workspace change |
 | 2 | Parts panel at the inline start (presets, palette, live controls), code panel at the inline end, as the prototype; Serial Monitor inside the code panel, no bottom dock | Serial in the workspace bottom dock | Small |
 | 3 | Undo/redo buttons and Ctrl+Z / Ctrl+Y added (the store gives them for free); no copy/paste or save/load | Only Delete and Escape, as asked | Remove two buttons and two key cases |
 | 4 | Overlap rule: two parts may not cover the same hole; pot and buzzer bodies cover the rows next to them on their side of the trench; the button covers e and f. Off-board parts: 4 slots per type | Bounding boxes in 3D (rejects the Blink preset, whose LED and resistor bodies overlap in plan view) | `footprint()` in `model.ts` |
@@ -59,6 +59,8 @@ neither three.js nor engine code (checked by grepping the built files).
 | 18 | Home camera backs off until the whole bench fits the view width (tall phone views go further); it refits on resize until the student moves the camera | Fixed distance 14.5 (prototype; crops the Uno at most widths) | `homeDist()` |
 | 19 | A new wire and a new part become the selection | Keep the selection | One line each |
 | 20 | Clear keeps the code in the editor and stops the sketch | Also reset the code | One line |
+| 21 | Undo/redo across a preset load also swaps the code and the chosen preset; the side being left keeps its code as it was, so no edit is lost. A running sketch restarts with the restored code | Board only (the code stays the preset's) | `crossPresetStep` in `lab.ts` |
+| 22 | Only a left click selects; a right or middle click without dragging does nothing | Any button | One condition |
 
 ## Workspace changes needed
 

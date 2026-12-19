@@ -1,6 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import { arduino } from '../../engines'
-import { createWorkspace, type WorkspaceApi } from '../../workspace'
+import { createWorkspace, type Doc as WsDoc, type WorkspaceApi } from '../../workspace'
 import {
   adapter,
   isPart,
@@ -16,6 +16,10 @@ import {
   type PartType,
 } from './model'
 import type { ScenePick } from './scene/load'
+
+type Doc = WsDoc<ArdItem>
+// As deep as the workspace's undo history.
+const MAX_PRESET_STEPS = 35
 
 export type LiveControl =
   | { type: 'button'; pressed: boolean }
@@ -163,12 +167,28 @@ export function createArduinoLab(opts: { initialPreset?: string | null } = {}): 
   sim.setCircuit(toCircuit(lastDoc.items))
   ws.store.subscribe((s) => {
     if (s.history.present === lastDoc) return
+    const prev = lastDoc
     lastDoc = s.history.present
+    crossPresetStep(prev, lastDoc, s.presetId)
     sim.setCircuit(toCircuit(lastDoc.items))
     const wireStart = store.getState().wireStart
     if (wireStart && !refExists(wireStart)) set({ wireStart: null })
     refresh()
   })
+
+  // Code and preset aren't in the board history, so undo/redo across a preset load swaps them here.
+  // Docs keep their identity in history; the side being left keeps the code as it is now.
+  type Side = { code: string; presetId: string }
+  const presetSteps: { before: Doc; after: Doc; side: { before: Side; after: Side } }[] = []
+  function crossPresetStep(from: Doc, to: Doc, presetId: string) {
+    const step = presetSteps.find((p) => (p.before === from && p.after === to) || (p.after === from && p.before === to))
+    if (!step) return
+    const [leave, enter] = step.after === from ? (['after', 'before'] as const) : (['before', 'after'] as const)
+    step.side[leave] = { code: store.getState().code, presetId }
+    ws.setPreset(step.side[enter].presetId)
+    set({ code: step.side[enter].code, wireStart: null })
+    if (store.getState().wantRun) lab.run()
+  }
 
   function refExists(ref: string): boolean {
     const m = /^comp:([^:]+):/.exec(ref)
@@ -223,11 +243,15 @@ export function createArduinoLab(opts: { initialPreset?: string | null } = {}): 
       const preset = arduino.ARDUINO_PRESETS.find((p) => p.id === id)
       if (!preset) return
       sim.stop()
+      const before = ws.doc()
+      const was = { code: store.getState().code, presetId: ws.store.getState().presetId }
       ws.setItems(presetItems(preset, ws.newId))
       ws.setSelection(new Set())
       ws.setPreset(id)
       sim.clearSerial()
       set({ code: preset.code, wireStart: null })
+      presetSteps.push({ before, after: ws.doc(), side: { before: was, after: { code: preset.code, presetId: id } } })
+      if (presetSteps.length > MAX_PRESET_STEPS) presetSteps.shift()
       lab.run()
     },
     clearBoard: () => {
@@ -310,6 +334,7 @@ export function createArduinoLab(opts: { initialPreset?: string | null } = {}): 
   if (opts.initialPreset !== null) lab.loadPreset(opts.initialPreset ?? arduino.ARDUINO_PRESETS[0].id)
   // Opening the lab shows the first preset without an undo step for it.
   ws.store.setState((s) => ({ history: { ...s.history, past: [], future: [] } }))
+  presetSteps.length = 0
   return lab
 }
 
