@@ -17,12 +17,23 @@ function tracked(parts: readonly Part[]): Part[] {
   return parts.filter((p) => circuit.LOGIC_ANALYZER_TYPES.has(p.type)).slice(0, MAX_CHANNELS)
 }
 
-const channelName = (p: Part) => p.label || p.type.toUpperCase()
+/** Unlabelled inputs and probes get the truth table's IN1/OUT1 names, numbered over the whole board. */
+function channelNames(parts: readonly Part[]): Map<string, string> {
+  const names = new Map<string, string>()
+  let ins = 0
+  let outs = 0
+  for (const p of parts) {
+    const fallback = p.type === 'logic_in' ? `IN${++ins}` : p.type === 'logic_probe' ? `OUT${++outs}` : p.type.toUpperCase()
+    names.set(p.id, p.label || fallback)
+  }
+  return names
+}
 
 function drawAnalyzer(ctx: CanvasRenderingContext2D, w: number, h: number, rt: CircuitRuntime, waiting: string) {
   ctx.fillStyle = '#060a14'
   ctx.fillRect(0, 0, w, h)
   const chans = tracked(rt.parts)
+  const names = channelNames(rt.parts)
   const hist = rt.analyzer.toArray()
   if (!chans.length || hist.length < 2) {
     ctx.fillStyle = '#64748b'
@@ -61,7 +72,7 @@ function drawAnalyzer(ctx: CanvasRenderingContext2D, w: number, h: number, rt: C
     ctx.font = `700 ${rowH >= 42 ? 11.5 : 10}px monospace`
     ctx.textAlign = 'left'
     ctx.textBaseline = 'middle'
-    ctx.fillText(channelName(c).slice(0, 9), 8, yBase + rowH / 2)
+    ctx.fillText((names.get(c.id) ?? '').slice(0, 9), 8, yBase + rowH / 2)
     ctx.strokeStyle = color
     ctx.lineWidth = rowH >= 42 ? 2.6 : 2
     ctx.beginPath()
@@ -94,8 +105,9 @@ function AnalyzerChips({ rt }: { rt: CircuitRuntime }) {
   const { t } = useCircuitT('digital')
   useRuntimeVersion(rt)
   const chans = tracked(rt.parts)
+  const names = channelNames(rt.parts)
   return (
-    <dl className="circuit-chips">
+    <dl className="circuit-chips" data-testid="analyzer-chips">
       {chans.length === 0 && (
         <div>
           <dt>{t('analyzer.channels')}</dt>
@@ -107,7 +119,7 @@ function AnalyzerChips({ rt }: { rt: CircuitRuntime }) {
         const hi = circuit.SEQUENTIAL_TYPES.has(c.type) ? (r?.q ?? false) : r ? r.logic : c.type === 'logic_in' && c.logicState
         return (
           <div key={c.id}>
-            <dt>{channelName(c)}</dt>
+            <dt>{names.get(c.id)}</dt>
             <dd className="mono" style={{ color: hi ? '#34d399' : '#64748b' }}>
               {hi ? t('analyzer.high') : t('analyzer.low')}
             </dd>

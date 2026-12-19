@@ -308,6 +308,22 @@ describe('digital lab', () => {
     expect(digitalWs.store.getState().tool).toBe('vsource')
   })
 
+  it('names unlabelled analyzer channels like the truth table does', () => {
+    renderLab('/digital')
+    act(() =>
+      digitalWs.setItems([
+        mk('logic_in', { id: 'a', x: 0, y: 0 }),
+        mk('logic_in', { id: 'b', x: 0, y: 100, label: 'EN' }),
+        mk('logic_in', { id: 'c', x: 0, y: 200 }),
+        mk('logic_probe', { id: 'q', x: 200, y: 0 }),
+      ]),
+    )
+    const names = within(screen.getByTestId('analyzer-chips'))
+      .getAllByRole('term')
+      .map((d) => d.textContent)
+    expect(names).toEqual(['IN1', 'EN', 'IN3', 'OUT1'])
+  })
+
   it('clicking a logic input toggles it', () => {
     renderLab('/digital')
     act(() => digitalWs.setItems([mk('logic_in', { id: 'in', x: 0, y: 0, logicState: false })]))
