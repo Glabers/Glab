@@ -55,23 +55,27 @@ clipboard, bottom dock, keyboard shortcuts, save/load, toasts and the install-as
 ## Behaviour
 
 - **Undo**: snapshot based, 35 steps per lab. Covers drag moves, rotation, parameter edits, placing, delete, paste,
-  cut, activate, preset, load and blank board. Typing in one field within 0.8 s is one step.
+  cut, activate, preset, load and blank board. Typing in one field within 0.8 s is one step. Edits that change
+  nothing (dragging back to the start, clearing an empty board) add no step. Edits are refused while a drag is in
+  progress, so a key pressed mid-drag can't split it.
 - **Selection**: click, Shift+click toggles, drag on empty space box-selects (centre inside), Ctrl+A, Delete removes
   the selection and anything that references it. Moves snap to the 20 px grid.
 - **Clipboard**: shared across labs but pastes only into the lab it was copied in. Each paste of the same clip lands
   40 px further. Duplicate copies in place +40 px and does not replace the clipboard.
 - **Pointer**: mouse left drag on a part moves it, on empty space box-selects; right or middle drag pans; wheel
-  zooms around the cursor. Touch: one finger on a part moves it, on empty space pans; press and hold 450 ms then drag
+  zooms around the cursor, in proportion to the scroll amount (one mouse notch = 1.1x; trackpads zoom smoothly;
+  horizontal scroll does not zoom). Touch: one finger on a part moves it, on empty space pans; press and hold 450 ms then drag
   box-selects; two fingers pinch-zoom and pan.
 - **Keyboard**: physical key codes, so shortcuts work on a Hebrew layout. Ignored while typing in a field, inside a
-  dialog, and Space/Enter on a focused button.
+  dialog, and Space/Enter on a focused button. Ctrl+C/X with page text selected is left to the browser.
 - **Panels**: below 1080 px they float over the board, start closed, and opening one closes the other.
 - **Save/load**: `{ app: 'glab', version: 1, lab, items }`. A file from another lab switches to that lab and loads
   there.
 
 ## Performance
 
-Measured with vitest in Node on the demo items, two runs, on the development machine. JavaScript side only:
+Measured with vitest in Node on the demo items, two runs, on the development machine, before the review fixes
+(those don't touch the measured paths except one extra comparison per drag event). JavaScript side only:
 the canvas drawing calls go to a no-op context, so GPU raster time is not included.
 
 | Items | Index rebuild per board change | Hover hit test | Draw calls for all items | Drag move event (10% selected) | Undo + redo |
@@ -94,7 +98,26 @@ the canvas drawing calls go to a no-op context, so GPU raster time is not includ
 ## Deferred
 
 - Lab content: real parts, wiring, two-terminal parts drawn by dragging, the per-lab dock graphs.
-- Hover readouts refresh only when the hovered item changes; live values need the lab's readout to subscribe itself.
+- The hover card re-renders when the hovered item is edited or deleted. Live simulation values that live outside the
+  board need the lab's readout component to subscribe to its engine itself.
 - Long-press gives no visual feedback before the box appears.
 - Arduino 3D and PLC need their own views; they can reuse the toolbar, panels, dock, toasts and shortcuts but not the
   2D canvas.
+
+## Decisions for the user
+
+Made without the user while they were away; each is cheap to change.
+
+| # | Chosen | Alternatives | Cost to change |
+| --- | --- | --- | --- |
+| 1 | Touch: one finger on empty space pans; press and hold 450 ms, then drag, box-selects; two fingers pinch and pan | One finger box-selects and only two fingers pan (closest to the prototype); or a select/pan toggle in the toolbar | About 10 lines in `gestures.ts` plus tests |
+| 2 | Phone toolbar (below 768 px): one scrolling row, icons only, labels kept for screen readers | Wrap onto several rows with labels (prototype); a "more" menu | CSS only for wrapping; about a day for a menu |
+| 3 | Palette at the inline start, inspector at the inline end: right and left in Hebrew, mirrored in English | Fixed sides in both languages, as in the Hebrew prototype | CSS only |
+| 4 | Play/pause, speed and flow toggles are shared by all labs (as in the prototype) | One set per lab | Move five fields from `uiStore` to the per-lab store |
+| 5 | Clicking a part (switch, node) to toggle it is an undo step | Not recorded, as in the prototype, so using a running circuit doesn't fill the history | One line in `gestures.ts` |
+| 6 | Duplicate leaves the clipboard alone | Duplicate overwrites the clipboard (prototype) | One line |
+| 7 | Clicking one item of a multi-selection without dragging selects just that item | Keep the group selected (prototype) | One line |
+| 8 | Wheel zooms around the cursor | Around the view centre (prototype) | One line |
+| 9 | Install dialog rewritten for the hosted site (browser menu install, Add to Home Screen); no install prompt or offline mode | Add a web app manifest and a service worker for a real install button and offline use | About half a day |
+| 10 | Key names in the shortcut help (Esc, Shift, Delete, Space) stay in English in both languages, as printed on keyboards and in the prototype | Translate them | Add keys to `he.ts`/`en.ts` |
+| 11 | Demo items shown on the analog tab, the default route | Any other lab tab | One import |
