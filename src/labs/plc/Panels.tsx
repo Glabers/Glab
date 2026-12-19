@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState } from 'react'
 import { useStore } from 'zustand'
 import { useTranslation } from 'react-i18next'
 import { plc } from '../../engines'
@@ -30,31 +30,6 @@ const INST_ICON: Record<plc.ContactType | plc.OutputType, string> = {
   TON: 'TON',
   TOF: 'TOF',
   CTU: 'CTU',
-}
-
-interface SidePanelProps {
-  side: 'start' | 'end'
-  heading: string
-  open: boolean
-  onClose: () => void
-  children: ReactNode
-}
-
-/** Same markup and classes as the workspace side panel: below 1080px it floats and shows a close button. */
-export function SidePanel({ side, heading, open, onClose, children }: SidePanelProps) {
-  const { t } = useTranslation('plc')
-  const id = useId()
-  return (
-    <aside className={`ws-panel ws-panel-${side} plc-panel`} hidden={!open} aria-labelledby={id}>
-      <div className="ws-panel-head">
-        <h3 id={id}>{heading}</h3>
-        <button type="button" className="ws-btn ws-btn-rose ws-panel-close" aria-label={t('close')} onClick={onClose}>
-          ✕
-        </button>
-      </div>
-      {children}
-    </aside>
-  )
 }
 
 /** Labels of the current preset in the UI language. */
@@ -129,6 +104,10 @@ function NumberField({
 }) {
   // Text being typed; null shows the stored value.
   const [draft, setDraft] = useState<string | null>(null)
+  const n = Number(draft)
+  const committable = draft !== null && draft.trim() !== '' && Number.isFinite(n) && n > 0
+  // Half-typed text ("0.", "") stays; a committed number that the store changed (sanitized, undone) shows the stored value.
+  const shown = draft === null || (committable && n !== value) ? String(value) : draft
   return (
     <label className="ws-field">
       {label}
@@ -138,12 +117,12 @@ function NumberField({
         className="mono"
         step={step}
         min={min}
-        value={draft ?? String(value)}
+        value={shown}
         onChange={(e) => {
           const text = e.currentTarget.value
           setDraft(text)
-          const n = Number(text)
-          if (text.trim() !== '' && Number.isFinite(n) && n > 0) onCommit(n)
+          const num = Number(text)
+          if (text.trim() !== '' && Number.isFinite(num) && num > 0) onCommit(num)
         }}
         onBlur={() => setDraft(null)}
       />

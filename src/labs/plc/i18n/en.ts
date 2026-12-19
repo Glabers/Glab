@@ -84,9 +84,6 @@ export const en: Messages = {
     ilCopied: 'IL code copied to the clipboard',
     copyFailed: 'Copy failed; select the code and copy it by hand',
     lastRung: "The last rung can't be deleted",
-    loaded: 'Program loaded',
     loadedRepaired: 'Program loaded; damaged values were repaired',
-    loadError: "Couldn't read the file",
-    otherLab: 'This file belongs to another lab; open it from that lab',
   },
 }

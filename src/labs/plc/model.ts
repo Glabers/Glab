@@ -2,6 +2,7 @@ import { createStore } from 'zustand/vanilla'
 import { plc } from '../../engines'
 import { currentLanguage } from '../../i18n'
 import { createWorkspace, type Doc, type LabAdapter } from '../../workspace'
+import { deepEqual } from './deepEqual'
 
 export interface RungItem extends plc.Rung {
   readonly type: 'rung'
@@ -59,8 +60,11 @@ export function presetById(id: string): plc.Preset | undefined {
   return plc.PRESETS.find((p) => p.id === id)
 }
 
+/** Records the program as one undo step. The engine returns new objects even for edits that change nothing, so those are compared by value and skipped. */
 function commit(meta: MetaItem, program: plc.Program, coalesceKey?: string): boolean {
-  return ws.setItems([meta, ...program.rungs.map(toItem)], coalesceKey ? { coalesceKey } : undefined)
+  const next: LadderItem[] = [meta, ...program.rungs.map(toItem)]
+  if (deepEqual(next, ws.doc().items)) return false
+  return ws.setItems(next, coalesceKey ? { coalesceKey } : undefined)
 }
 
 /**

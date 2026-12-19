@@ -1,7 +1,8 @@
 import { plc } from '../../engines'
 import i18n, { currentLanguage } from '../../i18n'
-import { showToast } from '../../workspace'
-import { buildPlcFile, parsePlcFile } from './fileio'
+import { LABS } from '../../app/labs'
+import { parseSaveFile, setPendingLoad, showToast, type SaveFile } from '../../workspace'
+import { buildPlcFile, readPlcItems } from './fileio'
 import type { Messages } from './i18n/he'
 import {
   cellRef,
@@ -16,12 +17,12 @@ import {
   resolveSelection,
   select,
   selectionStore,
-  ws,
   type MetaItem,
 } from './model'
 
 type ToastKey = keyof Messages['toast']
 const toast = (key: ToastKey) => showToast(i18n.t(`toast.${key}`, { ns: 'plc' }))
+const wsToast = (key: 'saved' | 'loaded' | 'loadError' | 'otherLab') => showToast(i18n.t(`workspace.toast.${key}`))
 
 const current = () => resolveSelection(programOf(), selectionStore.getState())
 
@@ -29,7 +30,7 @@ export function loadPreset(id: string) {
   const preset = presetById(id)
   if (!preset) return
   const items = presetItems(preset, currentLanguage())
-  ws.setItems(items)
+  replaceAll(items[0] as MetaItem, { rungs: programOf({ items }).rungs })
   resetSelection()
   resetMemory()
 }
@@ -94,17 +95,37 @@ export function saveProgram() {
   a.download = 'glab-plc.json'
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 0)
+  wsToast('saved')
 }
 
-export function loadProgramText(text: string) {
-  const res = parsePlcFile(text)
-  if (!res.ok) {
-    toast(res.reason === 'otherLab' ? 'otherLab' : 'loadError')
-    return
+/** Applies a PLC save file (opened here or handed over by another lab). */
+export function applyFile(file: SaveFile): boolean {
+  const res = readPlcItems(file.items)
+  if (!res) {
+    wsToast('loadError')
+    return false
   }
   const meta: MetaItem = { id: 'meta', type: 'meta', plantMode: res.plantMode, presetId: res.presetId }
   replaceAll(meta, res.program)
   resetSelection()
   resetMemory()
-  toast(res.repaired ? 'loadedRepaired' : 'loaded')
+  if (res.repaired) toast('loadedRepaired')
+  else wsToast('loaded')
+  return true
+}
+
+/** Same rules as the workspace: a file from another lab is kept for that lab, which is then opened. */
+export function loadProgramText(text: string, openLab: (lab: string) => void) {
+  const file = parseSaveFile(text)
+  if (!file || (file.lab !== 'plc' && !LABS.some((l) => l.id === file.lab))) {
+    wsToast('loadError')
+    return
+  }
+  if (file.lab === 'plc') {
+    applyFile(file)
+    return
+  }
+  setPendingLoad(file)
+  wsToast('otherLab')
+  openLab(file.lab)
 }

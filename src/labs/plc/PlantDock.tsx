@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { useStore } from 'zustand'
 import { useTranslation } from 'react-i18next'
-import { useWorkspace } from '../../workspace'
+import { BottomDock, useWorkspace } from '../../workspace'
 import { drawPlant } from './drawPlant'
 import { frame, metaOf, presetById, runtimeStore, setAutoSensors, ws } from './model'
 
-/** Bottom dock with the plant animation. Its animation frame also drives the PLC scan. */
+/** The plant animation in the shared bottom dock (collapse, expand, resize). Its animation frame also drives the PLC scan. */
 export function PlantDock() {
   const { t, i18n } = useTranslation('plc')
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -17,6 +17,8 @@ export function PlantDock() {
   useEffect(() => {
     let raf = 0
     let last = performance.now()
+    // What the canvas shows now; in STOP nothing changes, so most frames skip drawing.
+    let drawn: { canvas: HTMLCanvasElement; state: unknown; mode: string; w: number; h: number; dpr: number } | null = null
     const tick = (now: number) => {
       frame((now - last) / 1000)
       last = now
@@ -27,14 +29,20 @@ export function PlantDock() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2)
         const w = Math.max(80, wrap.clientWidth)
         const h = Math.max(60, wrap.clientHeight)
-        const pw = Math.round(w * dpr)
-        const ph = Math.round(h * dpr)
-        if (canvas.width !== pw || canvas.height !== ph) {
-          canvas.width = pw
-          canvas.height = ph
+        const state = runtimeStore.getState().state
+        const mode = metaOf().plantMode
+        const d = drawn
+        if (!d || d.canvas !== canvas || d.state !== state || d.mode !== mode || d.w !== w || d.h !== h || d.dpr !== dpr) {
+          const pw = Math.round(w * dpr)
+          const ph = Math.round(h * dpr)
+          if (canvas.width !== pw || canvas.height !== ph) {
+            canvas.width = pw
+            canvas.height = ph
+          }
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+          drawPlant(ctx, w, h, mode, state)
+          drawn = { canvas, state, mode, w, h, dpr }
         }
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-        drawPlant(ctx, w, h, metaOf().plantMode, runtimeStore.getState().state)
       }
       raf = requestAnimationFrame(tick)
     }
@@ -43,17 +51,18 @@ export function PlantDock() {
   }, [])
 
   return (
-    <section className="plc-plant" aria-label={t('plantCanvas')}>
-      <div className="plc-plant-head">
-        <span className="plc-plant-title">🏭 {preset ? t('plantTitlePreset', { name: preset.name[lang] }) : t('plantTitle')}</span>
+    <BottomDock
+      title={<>🏭 {preset ? t('plantTitlePreset', { name: preset.name[lang] }) : t('plantTitle')}</>}
+      controls={
         <label className="plc-auto">
           <input type="checkbox" checked={autoSensors} onChange={(e) => setAutoSensors(e.currentTarget.checked)} />
           {t('autoSensors')}
         </label>
-      </div>
+      }
+    >
       <div className="plc-plant-wrap">
         <canvas ref={canvasRef} className="plc-plant-canvas" role="img" aria-label={t('plantCanvas')} />
       </div>
-    </section>
+    </BottomDock>
   )
 }

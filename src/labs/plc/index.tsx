@@ -1,41 +1,26 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useNavigate } from 'react-router'
 import { useStore } from 'zustand'
 import { useTranslation } from 'react-i18next'
-import { showToast, ui, useUi, useWorkspace } from '../../workspace'
-// The workspace stylesheet is reused for the toolbar, panels, toasts and dialog look.
-import '../../workspace/workspace.css'
-import { addRung, clearAll, deleteRung, loadProgramText, saveProgram, toggleBranch } from './actions'
+import {
+  isNarrow,
+  showToast,
+  SidePanel,
+  subscribeNarrow,
+  takePendingLoad,
+  Toasts,
+  ToolButton as Btn,
+  ui,
+  useUi,
+  useWorkspace,
+} from '../../workspace'
+import { addRung, applyFile, clearAll, deleteRung, loadProgramText, saveProgram, toggleBranch } from './actions'
 import { IlDialog } from './IlDialog'
 import { Ladder } from './Ladder'
 import { PlantDock } from './PlantDock'
-import { CellEditor, IoContent, PaletteContent, SidePanel } from './Panels'
+import { CellEditor, IoContent, PaletteContent } from './Panels'
 import { programOf, resetMemory, resolveSelection, runtimeStore, selectionStore, toggleRunning, ws } from './model'
 import './plc.css'
-
-// Same breakpoint as the workspace panels.
-const NARROW_QUERY = '(max-width: 1080px)'
-const isNarrow = () => typeof window.matchMedia === 'function' && window.matchMedia(NARROW_QUERY).matches
-const subscribeNarrow = (cb: () => void) => {
-  if (typeof window.matchMedia !== 'function') return () => {}
-  const mq = window.matchMedia(NARROW_QUERY)
-  mq.addEventListener('change', cb)
-  return () => mq.removeEventListener('change', cb)
-}
-
-interface BtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  icon: string
-  label: string
-  tone?: 'emerald' | 'cyan' | 'amber' | 'rose' | 'purple'
-}
-
-function Btn({ icon, label, tone, className, ...rest }: BtnProps) {
-  return (
-    <button type="button" className={`ws-btn${tone ? ` ws-btn-${tone}` : ''}${className ? ` ${className}` : ''}`} {...rest}>
-      <span aria-hidden="true">{icon}</span>
-      <span className="ws-btn-label">{label}</span>
-    </button>
-  )
-}
 
 function isTyping(target: EventTarget | null) {
   const el = target as HTMLElement | null
@@ -60,7 +45,6 @@ export default function PlcLab() {
   const narrow = useSyncExternalStore(subscribeNarrow, isNarrow)
   const paletteOpen = useUi((s) => s.paletteOpen)
   const inspectorOpen = useUi((s) => s.inspectorOpen)
-  const toasts = useUi((s) => s.toasts)
   const running = useStore(runtimeStore, (s) => s.running)
   const canUndo = useWorkspace(ws, (s) => s.history.past.length > 0)
   const canRedo = useWorkspace(ws, (s) => s.history.future.length > 0)
@@ -70,8 +54,15 @@ export default function PlcLab() {
   const [ilOpen, setIlOpen] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const closeIl = useCallback(() => setIlOpen(false), [])
+  const navigate = useNavigate()
 
   useEffect(() => ui.syncLayout(narrow), [narrow])
+
+  // A PLC file opened in another lab waits here until this lab mounts.
+  useEffect(() => {
+    const pending = takePendingLoad('plc')
+    if (pending) applyFile(pending)
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -98,9 +89,9 @@ export default function PlcLab() {
   const onFile = async (file: File | undefined) => {
     if (!file) return
     try {
-      loadProgramText(await file.text())
+      loadProgramText(await file.text(), (lab) => void navigate(`/${lab}`))
     } catch {
-      showToast(t('toast.loadError'))
+      showToast(t('workspace.toast.loadError', { ns: 'translation' }))
     } finally {
       if (fileRef.current) fileRef.current.value = ''
     }
@@ -193,13 +184,7 @@ export default function PlcLab() {
           <IoContent />
         </SidePanel>
       </div>
-      <div className="ws-toasts" role="status" aria-live="polite">
-        {toasts.map((toast) => (
-          <div key={toast.id} className="ws-toast">
-            {toast.text}
-          </div>
-        ))}
-      </div>
+      <Toasts />
       {ilOpen && <IlDialog onClose={closeIl} />}
     </div>
   )

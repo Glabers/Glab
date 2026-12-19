@@ -17,7 +17,7 @@ function dot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fil
 
 /**
  * The plant view, drawn in CSS pixels (w x h). Labels are technical English in both languages, as
- * in the prototype. The output rack sits at the inline end of a wide view and is dropped when narrow.
+ * in the prototype. The output rack sits on the right of a wide view (in both languages) and is dropped when narrow.
  */
 export function drawPlant(ctx: CanvasRenderingContext2D, w: number, h: number, mode: plc.PlantMode, st: plc.PlcState) {
   const tags = st.tags

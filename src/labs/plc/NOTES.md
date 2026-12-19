@@ -8,10 +8,11 @@ Spec: `docs/feature-inventory.md` rows P1-P12. Engine: `src/engines/plc/` (uncha
 | --- | --- |
 | `model.ts` | Program in a workspace store (undo only), selection, runtime (memory, power flow, RUN/STOP, 50 ms scan) |
 | `actions.ts` | Toolbar and palette actions, preset load, save/load |
-| `fileio.ts` | Save file build/parse; loaded rungs go through `normalizeProgram` |
+| `fileio.ts` | Save file build/read; loaded rungs go through `normalizeProgram` |
+| `deepEqual.ts` | Value comparison: repaired-file check, and skipping undo steps for edits that change nothing |
 | `Ladder.tsx` | Ladder view with live power flow and timer/counter values |
 | `Panels.tsx` | Palette (presets, theory, 12 instructions), cell editor, I/O and status |
-| `PlantDock.tsx`, `drawPlant.ts` | Plant canvas; its animation frame also drives the scan |
+| `PlantDock.tsx`, `drawPlant.ts` | Plant canvas in the workspace bottom dock; its animation frame also drives the scan and skips drawing when nothing changed |
 | `IlDialog.tsx` | IL export with copy |
 
 ## Decisions for the user
@@ -27,12 +28,12 @@ Spec: `docs/feature-inventory.md` rows P1-P12. Engine: `src/engines/plc/` (uncha
 | 7 | "Clear all" keeps the plant and preset labels, as in the prototype | Also drop the preset | One line |
 | 8 | "OR branch" button adds the seal-in branch, or removes all branches of the rung when it has some (label changes) | Separate add/remove per branch | Small |
 | 9 | Power colouring shows only for the program it was scanned for; after an edit while stopped, the ladder is grey until the next scan | Keep stale colouring (prototype) | One line |
-| 10 | Save file uses the workspace envelope `{app, version: 1, lab: 'plc', items: rungs, plc: {plantMode, presetId}}`; a repaired load shows "damaged values were repaired" | Reject damaged files (decision 3.9) | Small |
+| 10 | Save file uses the workspace envelope `{app, version: 1, lab: 'plc', items: {rungs, plantMode, presetId}}` (everything inside `items`, since a hand-over from another lab passes only `items`); a bare rung array is also read. A repaired load shows "damaged values were repaired". Files from other labs are handed on like the workspace does | Reject damaged files (decision 3.9) | Small |
 | 11 | A frame longer than 50 ms counts as 50 ms (tab in background), as in the prototype | Catch up | One line |
 | 12 | The program is not kept across page reloads (only across tab switches) | Persist to localStorage | Small |
 
 ## Workspace changes needed
 
-1. `src/workspace/index.ts` does not export the stylesheet, `ToolButton`, `SidePanel`, `Toasts`, the narrow-layout query, or the shortcut resolver. The lab imports `../../workspace/workspace.css` directly and repeats small copies of the others.
-2. Phone toolbar: `.ws-btn-label` is absolutely positioned and escapes the scrolling toolbar, so the page scrolls sideways (measured: analog lab `main` scrollWidth 788 vs 390 at 390 px). Fix: `position: relative` on `.ws-toolbar`. The PLC lab applies this locally.
-3. `takePendingLoad` / `setPendingLoad` aren't exported, so a PLC file opened from another lab can't be handed to the PLC lab, and the PLC lab can't hand other labs' files on (it shows a toast instead).
+1. Done (exports only, no behaviour change): `src/workspace/index.ts` now loads the stylesheet and exports the pending-load helpers, `parseSaveFile`, the narrow-screen query, `ToolButton`, `SidePanel`, `Toasts`, `BottomDock` and the shortcut helpers.
+2. Phone toolbar: `.ws-btn-label` is absolutely positioned and escapes the scrolling toolbar, so the page scrolls sideways (analog lab `main` scrollWidth 788 vs 390 at 390 px). Fix: `position: relative` on `.ws-toolbar`; the PLC lab applies it locally until the coordinator fixes it in the workspace.
+3. The bottom dock's region label is the workspace string "Graph panel", which doesn't fit the plant view; a `label` prop would fix it.
