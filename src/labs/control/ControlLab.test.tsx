@@ -9,7 +9,7 @@ import { fireMediaChange, setNarrow } from '../../test/matchMedia'
 import { resetUi } from '../../workspace/uiStore'
 import { controlAdapter } from './adapter'
 import { ControlLab } from './ControlLab'
-import { labStore } from './labState'
+import { drawState, labStore } from './labState'
 import { advanceLive, liveSim, stopLive } from './live'
 import { buildPreset, createBlockItem, inputPorts, outputPort, type BlockItem, type ControlItem } from './model'
 
@@ -109,6 +109,23 @@ describe('connecting blocks', () => {
     pointer('pointerMove', -100, 10)
     pointer('pointerUp', -39, 0)
     expect(conns(ws)).toEqual([expect.objectContaining({ from: 'r', to: 'g', toPort: 0 })])
+    expect(find(ws, 'step')).toMatchObject({ x: -200, y: 0 })
+  })
+
+  it('a second finger drops the line being drawn and pinch-zooms instead', () => {
+    const { ws } = renderLab(board())
+    const touch = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', id: number, x: number, y: number) =>
+      fireEvent[type](canvas(), { pointerId: id, button: 0, pointerType: 'touch', ...toScreen(x, y) })
+    touch('pointerDown', 1, -154, 0)
+    touch('pointerMove', 1, -100, 0)
+    expect(drawState.draft).not.toBeNull()
+    touch('pointerDown', 2, 0, 0)
+    expect(drawState.draft).toBeNull()
+    touch('pointerMove', 2, 100, 0)
+    expect(ws.store.getState().camera.zoom).toBeGreaterThan(1.5)
+    touch('pointerUp', 1, -39, 0)
+    touch('pointerUp', 2, 100, 0)
+    expect(conns(ws)).toEqual([])
     expect(find(ws, 'step')).toMatchObject({ x: -200, y: 0 })
   })
 

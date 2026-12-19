@@ -12,7 +12,7 @@ import { labStore, useLab } from './labState'
 import { advanceLive, resetLive, updateLiveDiagram } from './live'
 import { buildPreset, type ControlItem } from './model'
 import { usePaletteAdd } from './usePaletteAdd'
-import { usePortWiring } from './usePortWiring'
+import { usePortHover } from './usePortHover'
 import './control.css'
 
 type Group = 'sources' | 'controllers' | 'processes' | 'nonlinear'
@@ -95,7 +95,7 @@ export function ControlLab({ ws }: Props) {
   const redraw = useCallback(() => redrawRef.current(), [])
   const lang = i18n.resolvedLanguage === 'en' ? 'en' : 'he'
 
-  usePortWiring(rootRef, ws, redraw)
+  usePortHover(rootRef, ws, redraw)
   usePaletteAdd(ws)
 
   const tools = useMemo<ToolDef[]>(
