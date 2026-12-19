@@ -1,7 +1,7 @@
 // Public API of the shared lab workspace. Labs import from here only.
 // The stylesheet, for labs that build their own layout from the pieces below.
 import './workspace.css'
-export type { Camera, Doc, DrawInfo, LabAdapter, Point, Rect, SimView, ToolDef, WorkspaceItem } from './types'
+export type { Camera, Doc, DrawInfo, LabAdapter, Point, PressContext, PressHandler, Rect, SimView, ToolDef, WorkspaceItem } from './types'
 export { createWorkspace, useWorkspace, SELECT_TOOL } from './store'
 export type { EditOptions, Workspace as WorkspaceApi, WorkspaceOptions, WorkspaceState } from './store'
 export { Workspace } from './components/Workspace'

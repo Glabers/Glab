@@ -90,7 +90,12 @@ export function CanvasView<I extends WorkspaceItem>({
     let laidOut = false
     let raf = 0
 
-    const controller = new GestureController(ws, { now: () => performance.now() })
+    const controller = new GestureController(ws, {
+      now: () => performance.now(),
+      redraw: () => {
+        dirty = true
+      },
+    })
     const info: DrawInfo<I> = {
       zoom: 1,
       selected: false,

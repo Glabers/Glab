@@ -1,7 +1,7 @@
 import { rectFromPoints, screenToWorld, snap, zoomAt } from './geometry'
 import { boxSelect, hitTest, pressSelect, type Selection } from './selection'
 import { SELECT_TOOL, type Workspace } from './store'
-import type { Camera, Point, WorkspaceItem } from './types'
+import type { Camera, Point, PressHandler, WorkspaceItem } from './types'
 
 export interface PointerInput {
   id: number
@@ -30,6 +30,8 @@ type Gesture<I extends WorkspaceItem> =
   /** Pressed on empty space; becomes pan, box or a placement once we know more. */
   | { kind: 'pending'; start: Point; at: number; shift: boolean; touch: boolean }
   | { kind: 'box'; start: Point; base: Selection }
+  /** A press the lab's adapter claimed. */
+  | { kind: 'lab'; id: number; handler: PressHandler }
   | {
       kind: 'move'
       startSnap: Point
@@ -42,6 +44,8 @@ type Gesture<I extends WorkspaceItem> =
 
 export interface GestureHost {
   now(): number
+  /** Repaints the canvas; handed to lab press gestures. */
+  redraw?(): void
 }
 
 /** Turns raw pointer events on the canvas into selection, move, pan, zoom and placement. */
@@ -94,6 +98,19 @@ export class GestureController<I extends WorkspaceItem> {
     if (e.button !== 0) return
 
     const w = this.world(p)
+    const handler = this.ws.adapter.press?.({
+      ws: this.ws,
+      world: w,
+      tool: state.tool,
+      pointerType: e.pointerType,
+      shift: e.shift,
+      zoom: state.camera.zoom,
+      redraw: () => this.host.redraw?.(),
+    })
+    if (handler) {
+      this.gesture = { kind: 'lab', id: e.id, handler }
+      return
+    }
     const doc = this.ws.doc()
     const { byId, order } = this.ws.index(doc)
     const hit =
@@ -138,6 +155,9 @@ export class GestureController<I extends WorkspaceItem> {
       }
       case 'pan':
         this.ws.setCamera({ ...g.cam, x: g.cam.x - (p.x - g.start.x) / g.cam.zoom, y: g.cam.y - (p.y - g.start.y) / g.cam.zoom })
+        return
+      case 'lab':
+        if (e.id === g.id) g.handler.move(this.world(p))
         return
       case 'pinch': {
         const a = this.pointers.get(g.ids[0])
@@ -200,8 +220,12 @@ export class GestureController<I extends WorkspaceItem> {
       else if (this.pointers.size >= 2 && g.ids.includes(e.id)) this.startPinch()
       return
     }
+    if (g.kind === 'lab' && e.id !== g.id) return
     this.gesture = { kind: 'idle' }
     switch (g.kind) {
+      case 'lab':
+        g.handler.up(this.world({ x: e.sx, y: e.sy }))
+        return
       case 'pending': {
         const state = this.ws.store.getState()
         if (state.tool !== SELECT_TOOL) this.ws.createAt(state.tool, this.world(g.start))
@@ -242,6 +266,7 @@ export class GestureController<I extends WorkspaceItem> {
     if (g.kind === 'move') this.ws.endTransient(false)
     if (g.kind === 'box') this.ws.setBox(null)
     this.gesture = { kind: 'idle' }
+    if (g.kind === 'lab') g.handler.cancel()
   }
 
   /** deltaY in pixels (callers convert line and page deltas). */
