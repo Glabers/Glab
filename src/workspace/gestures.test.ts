@@ -111,6 +111,26 @@ describe('mouse', () => {
     expect(z).toBeGreaterThan(1 / 1.1)
   })
 
+  it('with a palette tool, dragging pans instead of box-selecting or placing', () => {
+    const { ws, g } = setup()
+    ws.setTool('node')
+    g.down(ptr(-180, -40))
+    g.move(ptr(-60, 40))
+    g.up(ptr(-60, 40))
+    expect(ws.store.getState().selection.size).toBe(0)
+    expect(ws.store.getState().box).toBeNull()
+    expect(ws.doc().items).toHaveLength(5)
+    expect(ws.store.getState().camera).toMatchObject({ x: -120, y: -80 })
+  })
+
+  it('reset forgets fingers whose up event never arrived, so the next touch is not a pinch', () => {
+    const { g } = setup()
+    g.down(ptr(0, 100, { id: 1, pointerType: 'touch' }))
+    g.reset()
+    g.down(ptr(0, 100, { id: 2, pointerType: 'touch' }))
+    expect(g.mode).not.toBe('pinch')
+  })
+
   it('with a palette tool, a click on the board places a part', () => {
     const { ws, g } = setup()
     ws.setTool('node')

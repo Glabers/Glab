@@ -117,6 +117,14 @@ describe('edits during a drag and edits that change nothing', () => {
     expect(ws.store.getState().history.past).toHaveLength(0)
   })
 
+  it('keeps the chosen preset per lab, and clears it when the board is cleared', () => {
+    const ws = setup()
+    ws.setPreset('pair')
+    expect(ws.store.getState().presetId).toBe('pair')
+    ws.setItems([])
+    expect(ws.store.getState().presetId).toBe('')
+  })
+
   it('clearing an already empty board leaves no undo step', () => {
     const ws = setup()
     ws.setItems([])
@@ -202,11 +210,36 @@ describe('clipboard', () => {
 
   it('a pasted copy never reuses an id even after earlier ids were deleted', () => {
     const ws = setup()
+    ws.setSelection(new Set(['block_2']))
+    ws.deleteSelection()
     ws.setSelection(new Set(['block_1']))
     ws.copy()
     ws.paste()
     ws.paste()
+    const pasted = ws.doc().items.slice(-2).map((it) => it.id)
+    expect(pasted).not.toContain('block_2')
     const all = ws.doc().items.map((it) => it.id)
     expect(new Set(all).size).toBe(all.length)
+  })
+
+  it('new ids never repeat in a session, across undo and loading another board', () => {
+    const ws = setup()
+    const first = ws.createAt('node', { x: 0, y: 200 })!.id
+    ws.undo()
+    ws.setItems([{ id: 'block_1', type: 'block', x: 0, y: 0, rot: 0, label: 'X', value: 1 }])
+    const second = ws.createAt('node', { x: 0, y: 200 })!.id
+    expect(second).not.toBe(first)
+    expect(second).not.toBe('node_1')
+  })
+
+  it('cut removes what it copied plus wires attached to it, and keeps a selected wire it did not copy', () => {
+    const ws = setup()
+    // link_1 joins block_1 and node_1, neither selected, so it is not copied.
+    ws.setSelection(new Set(['link_1', 'block_2']))
+    expect(ws.cut()).toBe(1)
+    expect(ids(uiStore.getState().clipboard!.items as DemoItem[])).toEqual(['block_2'])
+    expect(item(ws, 'block_2')).toBeUndefined()
+    expect(item(ws, 'link_2')).toBeUndefined()
+    expect(item(ws, 'link_1')).toBeDefined()
   })
 })

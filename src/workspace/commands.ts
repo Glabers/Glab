@@ -41,17 +41,22 @@ export function createCommands<I extends WorkspaceItem>(ws: Workspace<I>, deps: 
     redo: () => ws.redo(),
     deleteSelection: () => void ws.deleteSelection(),
     selectAll: () => ws.selectAll(),
+    // With anything selected R only rotates (wires may not rotate); the R tool is for an empty selection.
     rotate: () => {
-      if (ws.rotateSelection()) return
+      if (hasSelection()) {
+        ws.rotateSelection()
+        return
+      }
       const tool = deps.toolKeys.get('KeyR')
       if (tool) ws.setTool(tool)
     },
     escape: () => {
+      ws.cancelGesture()
       ws.setTool(SELECT_TOOL)
       ws.setBox(null)
     },
     fit: () => ws.fit(),
-    blank: () => ws.setItems([]),
+    blank: () => void ws.setItems([]),
 
     togglePlay: () => ui.togglePlay(),
     resetSim: () => {
@@ -69,6 +74,10 @@ export function createCommands<I extends WorkspaceItem>(ws: Workspace<I>, deps: 
     },
     /** Applies a parsed file to this lab. Returns false when the items fail validation. */
     applyFile: (file: SaveFile): boolean => {
+      if (ws.busy()) {
+        showToast(t('workspace.toast.busy'))
+        return false
+      }
       const items = ws.adapter.parseItems(file.items)
       if (!items) {
         showToast(t('workspace.toast.loadError'))

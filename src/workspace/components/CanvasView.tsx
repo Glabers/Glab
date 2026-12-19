@@ -174,6 +174,21 @@ export function CanvasView<I extends WorkspaceItem>({
     resize()
     raf = requestAnimationFrame(frame)
 
+    // Moving the window to a screen with another pixel ratio (or browser zoom) changes it without a resize.
+    let dprQuery: MediaQueryList | null = null
+    const onDprChange = () => {
+      resize()
+      watchDpr()
+    }
+    function watchDpr() {
+      dprQuery?.removeEventListener('change', onDprChange)
+      if (typeof window.matchMedia !== 'function') return
+      dprQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`)
+      dprQuery.addEventListener('change', onDprChange)
+    }
+    watchDpr()
+    ws.setGestureCanceller(() => controller.abort())
+
     const viewHeight = () => ws.store.getState().view.h
     const toInput = (e: PointerEvent): PointerInput => {
       const r = canvas.getBoundingClientRect()
@@ -206,12 +221,14 @@ export function CanvasView<I extends WorkspaceItem>({
       controller.wheel(e.clientX - r.left, e.clientY - r.top, e.deltaY * unit)
     }
     const onContext = (e: Event) => e.preventDefault()
-    const onBlur = () => controller.abort()
+    // Up events for pointers held during a blur may never arrive; forget them so the next touch isn't a pinch.
+    const onBlur = () => controller.reset()
 
     canvas.addEventListener('pointerdown', onDown)
     canvas.addEventListener('pointermove', onMove)
     canvas.addEventListener('pointerup', onUp)
     canvas.addEventListener('pointercancel', onCancel)
+    canvas.addEventListener('lostpointercapture', onCancel)
     canvas.addEventListener('pointerleave', onLeave)
     canvas.addEventListener('wheel', onWheel, { passive: false })
     canvas.addEventListener('contextmenu', onContext)
@@ -222,11 +239,14 @@ export function CanvasView<I extends WorkspaceItem>({
       ro?.disconnect()
       unsubWs()
       unsubUi()
-      controller.abort()
+      controller.reset()
+      ws.setGestureCanceller(null)
+      dprQuery?.removeEventListener('change', onDprChange)
       canvas.removeEventListener('pointerdown', onDown)
       canvas.removeEventListener('pointermove', onMove)
       canvas.removeEventListener('pointerup', onUp)
       canvas.removeEventListener('pointercancel', onCancel)
+      canvas.removeEventListener('lostpointercapture', onCancel)
       canvas.removeEventListener('pointerleave', onLeave)
       canvas.removeEventListener('wheel', onWheel)
       canvas.removeEventListener('contextmenu', onContext)

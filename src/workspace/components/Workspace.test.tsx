@@ -13,6 +13,12 @@ import { Workspace } from './Workspace'
 const tools: ToolDef[] = [
   { id: 'block', icon: '▭', label: 'Block', key: 'KeyB' },
   { id: 'node', icon: '◉', label: 'Node', key: 'KeyN' },
+  { id: 'rtool', icon: 'R', label: 'Resistor', key: 'KeyR' },
+]
+
+const presets = [
+  { id: 'pair', label: 'Pair', theoryTitle: 'Pair title', theory: 'Pair theory', build: demoBoard },
+  { id: 'empty', label: 'Empty', theoryTitle: 'Empty title', theory: 'Empty theory', build: () => [] },
 ]
 
 function BlockInspector({ item, ws }: { item: DemoItem; ws: WorkspaceApi<DemoItem> }) {
@@ -52,10 +58,19 @@ function renderWorkspace() {
             renderInspector={(item, w) => <BlockInspector item={item} ws={w} />}
             dock={{ title: 'Dock', content: <p>dock body</p> }}
             hoverReadout={hoverReadout}
+            presets={presets}
           />
         ),
       },
-      { path: '/digital', element: <Workspace ws={digital} title="digital page" /> },
+      // Wrapped so React mounts a fresh Workspace, as switching between two lab pages does.
+      {
+        path: '/digital',
+        element: (
+          <section>
+            <Workspace ws={digital} title="digital page" />
+          </section>
+        ),
+      },
     ],
     { initialEntries: ['/analog'] },
   )
@@ -64,6 +79,11 @@ function renderWorkspace() {
 }
 
 const has = (ws: WorkspaceApi<DemoItem>, id: string) => ws.doc().items.some((it) => it.id === id)
+
+const canvas = () => screen.getByLabelText('Board') as HTMLCanvasElement
+function pointer(type: 'pointerDown' | 'pointerMove' | 'pointerUp', x: number, y: number, over: Record<string, unknown> = {}) {
+  fireEvent[type](canvas(), { pointerId: 1, button: 0, clientX: x, clientY: y, pointerType: 'mouse', ...over })
+}
 
 function mockNarrow(matches: boolean) {
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
@@ -155,6 +175,42 @@ describe('keyboard shortcuts', () => {
     reset.blur()
     await user.keyboard(' ')
     expect(uiStore.getState().running).toBe(false)
+  })
+
+  it('R with a selection never switches tools, even when nothing can rotate', async () => {
+    const { ws, user } = renderWorkspace()
+    act(() => ws.setSelection(new Set(['link_1'])))
+    await user.keyboard('r')
+    expect(ws.store.getState().tool).toBe('select')
+    act(() => ws.setSelection(new Set()))
+    await user.keyboard('r')
+    expect(ws.store.getState().tool).toBe('rtool')
+  })
+
+  it('Escape cancels a box select in progress; the box does not come back on the next move', async () => {
+    const { ws, user } = renderWorkspace()
+    pointer('pointerDown', 10, 10)
+    pointer('pointerMove', 200, 200)
+    expect(ws.store.getState().box).not.toBeNull()
+    await user.keyboard('{Escape}')
+    expect(ws.store.getState().box).toBeNull()
+    pointer('pointerMove', 250, 250)
+    expect(ws.store.getState().box).toBeNull()
+    pointer('pointerUp', 250, 250)
+  })
+
+  it('Escape cancels a drag and puts the part back', async () => {
+    const { ws, user } = renderWorkspace()
+    // Default view 800x600, camera at 0: block_1 (-120, 0) is at screen (280, 300).
+    pointer('pointerDown', 280, 300)
+    pointer('pointerMove', 340, 300)
+    expect((ws.doc().items[0] as DemoBlock).x).toBe(-60)
+    await user.keyboard('{Escape}')
+    expect((ws.doc().items[0] as DemoBlock).x).toBe(-120)
+    pointer('pointerMove', 400, 300)
+    pointer('pointerUp', 400, 300)
+    expect((ws.doc().items[0] as DemoBlock).x).toBe(-120)
+    expect(ws.store.getState().history.past).toHaveLength(0)
   })
 
   it('keys pressed during a drag do nothing', async () => {
@@ -258,6 +314,56 @@ describe('panels', () => {
   })
 })
 
+describe('pointer tracking', () => {
+  it('window blur forgets fingers, so a later single touch pans instead of pinching', () => {
+    const { ws } = renderWorkspace()
+    pointer('pointerDown', 100, 500, { pointerType: 'touch' })
+    fireEvent.blur(window)
+    pointer('pointerDown', 100, 500, { pointerId: 2, pointerType: 'touch' })
+    pointer('pointerMove', 160, 500, { pointerId: 2, pointerType: 'touch' })
+    expect(ws.store.getState().camera).toMatchObject({ x: -60, zoom: 1 })
+  })
+
+  it('a lost pointer capture forgets that finger', () => {
+    const { ws } = renderWorkspace()
+    pointer('pointerDown', 100, 500, { pointerType: 'touch' })
+    fireEvent.lostPointerCapture(canvas(), { pointerId: 1 })
+    pointer('pointerDown', 100, 500, { pointerId: 2, pointerType: 'touch' })
+    pointer('pointerMove', 160, 500, { pointerId: 2, pointerType: 'touch' })
+    expect(ws.store.getState().camera).toMatchObject({ x: -60, zoom: 1 })
+  })
+
+  it('redraws at the new pixel ratio when devicePixelRatio changes without a resize', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300)
+    const listeners: (() => void)[] = []
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: (_: string, cb: () => void) => listeners.push(cb),
+      removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia
+    const dpr = vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(1)
+    renderWorkspace()
+    expect(canvas().width).toBe(400)
+    dpr.mockReturnValue(2)
+    act(() => listeners.forEach((cb) => cb()))
+    expect(canvas().width).toBe(800)
+  })
+})
+
+describe('presets', () => {
+  it('the chosen preset and its explanation survive a tab round-trip', async () => {
+    const { router, user } = renderWorkspace()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Ready-made exercises' }), 'empty')
+    expect(screen.getByText('Empty theory')).toBeInTheDocument()
+    await act(() => router.navigate('/digital'))
+    await act(() => router.navigate('/analog'))
+    expect(screen.getByRole('combobox', { name: 'Ready-made exercises' })).toHaveValue('empty')
+    expect(screen.getByText('Empty theory')).toBeInTheDocument()
+  })
+})
+
 describe('hover readout', () => {
   it('follows edits to the hovered item and disappears when it is deleted', async () => {
     const { ws } = renderWorkspace()
@@ -314,6 +420,27 @@ describe('save and load', () => {
     expect(await screen.findByText('File opened')).toBeInTheDocument()
     expect(ws.doc().items.map((it) => it.id)).toEqual(['node_9'])
     await user.keyboard('{Control>}z{/Control}')
+    expect(ws.doc().items).toHaveLength(5)
+  })
+
+  it('a file that cannot be read shows an error instead of failing silently', async () => {
+    renderWorkspace()
+    const file = new File(['x'], 'x.json')
+    file.text = () => Promise.reject(new Error('read failed'))
+    fireEvent.change(screen.getByTestId('workspace-file-input'), { target: { files: [file] } })
+    expect(await screen.findByText('Could not read the file')).toBeInTheDocument()
+  })
+
+  it('opening a file during a drag is refused without claiming success or moving the view', async () => {
+    const { ws, user } = renderWorkspace()
+    const cam = ws.store.getState().camera
+    ws.beginTransient()
+    const file = new File([buildSaveFile('analog', [])], 'b.json')
+    await user.upload(screen.getByTestId('workspace-file-input'), file)
+    expect(await screen.findByText('Finish the current drag and try again')).toBeInTheDocument()
+    expect(screen.queryByText('File opened')).toBeNull()
+    expect(ws.store.getState().camera).toBe(cam)
+    ws.endTransient(false)
     expect(ws.doc().items).toHaveLength(5)
   })
 

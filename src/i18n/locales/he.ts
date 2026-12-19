@@ -108,6 +108,7 @@ export const he = {
       saved: 'הקובץ נשמר',
       loaded: 'הקובץ נטען',
       loadError: 'שגיאה בקריאת הקובץ',
+      busy: 'סיים את הגרירה ונסה שוב',
       otherLab: 'הקובץ שייך למעבדה אחרת, עובר אליה',
     },
     installDialog: {

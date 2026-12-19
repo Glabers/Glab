@@ -19,6 +19,8 @@ export interface WorkspaceState<I extends WorkspaceItem> {
   box: Rect | null
   /** Canvas size in CSS pixels, set by the canvas view. */
   view: ViewSize
+  /** Preset chosen in the palette ('' = none); kept per lab so it survives tab switches. */
+  presetId: string
 }
 
 export interface EditOptions {
@@ -45,8 +47,9 @@ export interface Workspace<I extends WorkspaceItem> {
   index(doc?: Doc<I>): DocIndex<I>
   selectedItems(): I[]
 
-  /** Replaces the whole board as one undo step (load, preset, blank board). */
-  setItems(items: readonly I[], opts?: EditOptions): void
+  /** Replaces the whole board as one undo step (load, preset, blank board) and clears the chosen preset. Returns false when refused mid-drag or unchanged. */
+  setItems(items: readonly I[], opts?: EditOptions): boolean
+  setPreset(id: string): void
   updateItem(id: string, fn: (item: I) => I, opts?: EditOptions): void
   addItem(item: I): void
   /** Places a new item from the palette tool at a world point (snapped). Returns it or null. */
@@ -67,6 +70,9 @@ export interface Workspace<I extends WorkspaceItem> {
   setTransient(doc: Doc<I>): void
   /** Ends the gesture: commit=true records start→end as one step, false restores the start. */
   endTransient(commit: boolean): void
+  /** The canvas registers how to drop its pointer gesture; Escape calls cancelGesture. */
+  setGestureCanceller(cancel: (() => void) | null): void
+  cancelGesture(): void
 
   copy(): number
   cut(): number
@@ -96,10 +102,15 @@ export function createWorkspace<I extends WorkspaceItem>(
     hoveredId: null,
     box: null,
     view: { w: 800, h: 600 },
+    presetId: '',
   }))
 
   const indexCache = new WeakMap<Doc<I>, DocIndex<I>>()
   let transientBase: Doc<I> | null = null
+  let gestureCanceller: (() => void) | null = null
+  // Every id seen this session (initial, created, pasted, loaded). Grows only with ids that existed.
+  const seenIds = new Set((options.initialItems ?? []).map((it) => it.id))
+  const nextId = idFactory(seenIds)
 
   const get = () => store.getState()
   const doc = () => get().history.present
@@ -127,12 +138,13 @@ export function createWorkspace<I extends WorkspaceItem>(
       if (selection) ws.setSelection(selection)
       return false
     }
+    for (const it of next.items) seenIds.add(it.id)
     setHistory(hist.commit(get().history, next, { coalesceKey: opts.coalesceKey, now: now(), limit }), selection)
     return true
   }
 
   function pasteClip(items: readonly I[], offset: number): number {
-    const { doc: next, ids } = pasteItems(doc(), items, offset, offset, adapter)
+    const { doc: next, ids } = pasteItems(doc(), items, offset, offset, adapter, nextId)
     if (ids.length === 0 || !commitDoc(next, {}, new Set(ids))) return 0
     return ids.length
   }
@@ -147,7 +159,12 @@ export function createWorkspace<I extends WorkspaceItem>(
       return doc().items.filter((it) => sel.has(it.id))
     },
 
-    setItems: (items, opts) => void commitDoc({ items }, opts),
+    setItems: (items, opts) => {
+      const ok = commitDoc({ items }, opts)
+      if (ok) store.setState({ presetId: '' })
+      return ok
+    },
+    setPreset: (presetId) => store.setState({ presetId }),
     updateItem: (id, fn, opts) => {
       const next = mapItems(doc(), new Set([id]), fn)
       commitDoc(next, opts)
@@ -159,7 +176,7 @@ export function createWorkspace<I extends WorkspaceItem>(
       if (item) ws.addItem(item)
       return item
     },
-    newId: (type) => idFactory(doc())(type),
+    newId: (type) => nextId(type),
     deleteSelection: () => {
       const sel = get().selection
       if (sel.size === 0) return 0
@@ -186,6 +203,10 @@ export function createWorkspace<I extends WorkspaceItem>(
       setHistory(hist.redo(get().history))
     },
     busy: () => transientBase !== null,
+    setGestureCanceller: (cancel) => {
+      gestureCanceller = cancel
+    },
+    cancelGesture: () => gestureCanceller?.(),
     beginTransient: () => {
       transientBase = doc()
     },
@@ -208,10 +229,15 @@ export function createWorkspace<I extends WorkspaceItem>(
       uiStore.setState({ clipboard: { labId: adapter.labId, items }, pasteCount: 0 })
       return items.length
     },
+    // Removes exactly what was copied, plus wires attached to it (they would dangle). A selected wire whose ends
+    // were not selected is neither copied nor removed.
     cut: () => {
-      const n = ws.copy()
-      if (n > 0) ws.deleteSelection()
-      return n
+      if (transientBase) return 0
+      const items = copyItems(doc(), get().selection, adapter)
+      if (items.length === 0) return 0
+      uiStore.setState({ clipboard: { labId: adapter.labId, items }, pasteCount: 0 })
+      commitDoc(deleteItems(doc(), new Set(items.map((it) => it.id)), adapter), {}, EMPTY_SELECTION)
+      return items.length
     },
     paste: () => {
       const clip = uiStore.getState().clipboard

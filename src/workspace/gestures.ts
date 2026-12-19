@@ -153,7 +153,9 @@ export class GestureController<I extends WorkspaceItem> {
       case 'pending': {
         if (Math.hypot(p.x - g.start.x, p.y - g.start.y) < DRAG_SLOP_PX) return
         const held = this.host.now() - g.at >= TOUCH_BOX_HOLD_MS
-        if (g.touch && !held) {
+        // With a placement tool, a click places and a drag pans; box select belongs to the select tool.
+        const placing = this.ws.store.getState().tool !== SELECT_TOOL
+        if (placing || (g.touch && !held)) {
           this.gesture = { kind: 'pan', start: g.start, cam: this.ws.store.getState().camera }
         } else {
           const base = g.shift ? this.ws.store.getState().selection : new Set<string>()
@@ -225,6 +227,12 @@ export class GestureController<I extends WorkspaceItem> {
 
   cancel(e: PointerInput) {
     this.pointers.delete(e.id)
+    this.abort()
+  }
+
+  /** Forgets every tracked pointer and drops the gesture: after window blur, when up events may never arrive. */
+  reset() {
+    this.pointers.clear()
     this.abort()
   }
 

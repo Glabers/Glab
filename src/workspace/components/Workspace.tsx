@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { LABS } from '../../app/labs'
@@ -6,8 +6,8 @@ import { createCommands } from '../commands'
 import { isNarrow, subscribeNarrow } from '../layout'
 import { takePendingLoad } from '../fileio'
 import { resolveShortcut } from '../shortcuts'
-import type { Workspace as WorkspaceApi } from '../store'
-import { ui, useUi } from '../uiStore'
+import { useWorkspace, type Workspace as WorkspaceApi } from '../store'
+import { showToast, ui, useUi } from '../uiStore'
 import type { ToolDef, WorkspaceItem } from '../types'
 import { BottomDock } from './BottomDock'
 import { CanvasView } from './CanvasView'
@@ -61,7 +61,7 @@ export function Workspace<I extends WorkspaceItem>({
   const paletteOpen = useUi((s) => s.paletteOpen)
   const inspectorOpen = useUi((s) => s.inspectorOpen)
   const fileRef = useRef<HTMLInputElement>(null)
-  const [presetId, setPresetId] = useState('')
+  const presetId = useWorkspace(ws, (s) => s.presetId)
 
   const toolKeys = useMemo(() => new Map(tools.filter((d) => d.key).map((d) => [d.key!, d.id])), [tools])
   const cmd = useMemo(
@@ -103,21 +103,28 @@ export function Workspace<I extends WorkspaceItem>({
   }
 
   const onPreset = (id: string) => {
-    setPresetId(id)
+    if (ws.busy()) return showToast(t('workspace.toast.busy'))
     const preset = presets?.find((p) => p.id === id)
-    if (!preset) return
-    ws.setItems(preset.build())
-    ws.setSelection(new Set())
-    cmd.fit()
+    if (preset) {
+      ws.setItems(preset.build())
+      ws.setSelection(new Set())
+      cmd.fit()
+    }
+    ws.setPreset(preset ? id : '')
   }
 
   const onFile = async (file: File | undefined) => {
     if (!file) return
+    let text: string
     try {
-      cmd.loadText(await file.text())
+      text = await file.text()
+    } catch {
+      showToast(t('workspace.toast.loadError'))
+      return
     } finally {
       if (fileRef.current) fileRef.current.value = ''
     }
+    cmd.loadText(text)
   }
 
   return (

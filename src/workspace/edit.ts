@@ -48,10 +48,11 @@ export function copyItems<I extends WorkspaceItem>(doc: Doc<I>, ids: ReadonlySet
   })
 }
 
-/** Returns an id generator that never repeats an id present in `doc` or already handed out. */
-export function idFactory<I extends WorkspaceItem>(doc: Doc<I>): (type: string) => string {
-  const taken = new Set(doc.items.map((it) => it.id))
-  const counters = new Map<string, number>()
+/**
+ * Id generator that never returns an id in `taken` and adds each one it returns. Pass a set that lives as long as the
+ * session (every id ever seen) so a deleted id is never handed out again: engines key their state by id.
+ */
+export function idFactory(taken: Set<string>, counters = new Map<string, number>()): (type: string) => string {
   return (type) => {
     let n = counters.get(type) ?? 1
     let id = `${type}_${n}`
@@ -69,9 +70,9 @@ export function pasteItems<I extends WorkspaceItem>(
   dx: number,
   dy: number,
   adapter: LabAdapter<I>,
+  nextId: (type: string) => string,
 ): { doc: Doc<I>; ids: string[] } {
   if (items.length === 0) return { doc, ids: [] }
-  const nextId = idFactory(doc)
   const idMap = new Map(items.map((it) => [it.id, nextId(it.type)]))
   const mapRef = (old: string) => idMap.get(old) ?? old
   const added = items.map((it) => adapter.translate(adapter.withIds(it, idMap.get(it.id)!, mapRef), dx, dy))

@@ -110,6 +110,7 @@ export const en: Messages = {
       saved: 'File saved',
       loaded: 'File opened',
       loadError: 'Could not read the file',
+      busy: 'Finish the current drag and try again',
       otherLab: 'This file belongs to another lab, switching to it',
     },
     installDialog: {
