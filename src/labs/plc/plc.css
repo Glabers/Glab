@@ -1,0 +1,394 @@
+/* PLC ladder lab. Panels, toolbar, toasts and dialog use the workspace classes; this adds the ladder look. */
+.plc .ws-panel {
+  inline-size: 270px;
+}
+
+.plc-badge {
+  padding: 3px 8px;
+  border: 1px solid var(--amber);
+  border-radius: 6px;
+  color: #fbbf24;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.plc-badge.is-run {
+  border-color: var(--emerald);
+  color: #34d399;
+}
+
+/* Ladder */
+.plc-ladder-scroll {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 14px 16px;
+  background: #070d19;
+}
+
+.plc-rungs {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 640px;
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+  border-left: 5px solid var(--emerald);
+  border-right: 5px solid #64748b;
+  background: linear-gradient(90deg, rgb(16 185 129 / 6%) 0%, transparent 4%, transparent 96%, rgb(100 116 139 / 6%) 100%);
+}
+
+.plc-rung {
+  padding: 10px 10px 12px;
+  border-bottom: 1px dashed #1b2840;
+}
+
+.plc-rung-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.plc-rung-num {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border: 1px solid var(--border-bright);
+  border-radius: 4px;
+  background: #132036;
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.plc-rung-comment {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plc-rung-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(92px, 1fr)) 132px;
+}
+
+.plc-slot {
+  display: flex;
+  min-inline-size: 0;
+}
+
+.plc-branch {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.plc-cell {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.plc-cell:hover {
+  background: rgb(56 189 248 / 8%);
+}
+
+.plc-cell.selected {
+  background: rgb(34 211 238 / 14%);
+  box-shadow: inset 0 0 0 1.5px var(--cyan);
+}
+
+.plc-wire {
+  position: absolute;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  background: #334155;
+  z-index: 1;
+}
+
+.plc-wire-l { left: 0; right: 50%; }
+.plc-wire-r { left: 50%; right: 0; }
+.plc-wire-full { left: 0; right: 0; }
+
+.plc-wire.live,
+.plc-drop.live {
+  background: var(--emerald);
+  box-shadow: 0 0 8px rgb(16 185 129 / 65%);
+}
+
+.plc-drop {
+  position: absolute;
+  bottom: 50%;
+  width: 3px;
+  background: #334155;
+  z-index: 1;
+}
+
+.plc-drop-l { left: 0; }
+.plc-drop-r { right: 0; }
+
+.plc-sym {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-inline-size: 58px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #0b1220;
+  font-family: var(--font-mono);
+}
+
+.plc-sym-tag {
+  margin-bottom: 1px;
+  color: #cbd5e1;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.plc-sym-glyph {
+  color: #94a3b8;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: pre;
+}
+
+.plc-sym-value {
+  color: #94a3b8;
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+
+.plc-sym.live .plc-sym-glyph {
+  color: #34d399;
+  text-shadow: 0 0 8px rgb(52 211 153 / 60%);
+}
+
+.plc-sym.live .plc-sym-tag {
+  color: #6ee7b7;
+}
+
+.plc-sym-out {
+  min-inline-size: 112px;
+  padding: 4px 10px;
+  border: 1.5px solid #475569;
+  border-radius: 6px;
+  background: #111c30;
+}
+
+.plc-sym-out.live {
+  border-color: var(--emerald);
+  box-shadow: 0 0 10px rgb(16 185 129 / 35%);
+}
+
+/* Palette */
+.plc-inst-group {
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+.plc-inst {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.plc-inst-icon {
+  color: var(--cyan);
+  font-weight: 700;
+}
+
+/* Inspector and I/O */
+.plc-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plc-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.plc-hint {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.plc-io-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plc-io {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-block-size: 30px;
+  padding: 5px 7px;
+  border: 1px solid var(--border-bright);
+  border-radius: 6px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 11px;
+  text-align: start;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.plc-io-out {
+  cursor: default;
+}
+
+.plc-io.on {
+  border-color: var(--emerald);
+  background: rgb(16 185 129 / 22%);
+  color: #ecfdf5;
+}
+
+.plc-io-text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plc-io-label {
+  font-size: 9.5px;
+  color: var(--text-sub);
+}
+
+.plc-led {
+  flex-shrink: 0;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+  background: #334155;
+}
+
+.plc-led.on {
+  background: var(--emerald);
+  box-shadow: 0 0 8px var(--emerald);
+}
+
+.plc-led.out-on {
+  background: #fbbf24;
+  box-shadow: 0 0 8px #fbbf24;
+}
+
+.plc-status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plc-chip {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-app);
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+.plc-on {
+  color: #34d399;
+}
+
+/* Plant dock (inside the workspace bottom dock) */
+.plc-auto {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  color: #cbd5e1;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.plc-auto input {
+  accent-color: var(--cyan);
+}
+
+.plc-plant-wrap {
+  position: relative;
+  block-size: 100%;
+  overflow: hidden;
+}
+
+.plc-plant-canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* IL dialog */
+.plc-il-modal {
+  inline-size: min(560px, 100%);
+}
+
+.plc-il-pre {
+  max-block-size: 50vh;
+  margin: 8px 0 12px;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid var(--border-bright);
+  border-radius: 8px;
+  background: #060b14;
+  color: #7dd3fc;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: left;
+  white-space: pre;
+}
+
+.plc-il-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.plc-il-actions .ws-btn {
+  flex: 1;
+}
+
+@media (max-width: 767px) {
+  .plc-ladder-scroll {
+    padding: 10px 8px;
+  }
+
+
+  .plc-auto {
+    font-size: 10px;
+  }
+}

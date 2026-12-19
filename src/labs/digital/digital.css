@@ -1,0 +1,53 @@
+.dig-note {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.dig-warn {
+  color: #fcd34d;
+}
+
+.dig-table-wrap {
+  padding-block-end: 8px;
+}
+
+.dig-table {
+  margin-inline: 12px;
+  border-collapse: collapse;
+  font-size: 12px;
+  /* Bits read left to right (MSB first) in both languages. */
+  direction: ltr;
+}
+
+.dig-table th,
+.dig-table td {
+  min-inline-size: 36px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.dig-table th {
+  background: var(--bg-card);
+  color: var(--text-sub);
+}
+
+.dig-table .dig-out {
+  border-inline-start: 2px solid var(--border-bright);
+}
+
+.dig-hi {
+  color: #34d399;
+  font-weight: 700;
+}
+
+.dig-lo {
+  color: var(--text-muted);
+}
+
+.ws-btn.dig-view-btn[aria-pressed='true'] {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}

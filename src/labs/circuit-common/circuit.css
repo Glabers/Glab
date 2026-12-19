@@ -1,0 +1,93 @@
+.circuit-wide {
+  inline-size: 100%;
+  margin-block-end: 6px;
+}
+
+.circuit-hint {
+  padding-inline: 12px;
+}
+
+.circuit-hud {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.circuit-hud div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.circuit-hud dt {
+  color: var(--text-sub);
+}
+
+.circuit-hud dd {
+  margin: 0;
+}
+
+.circuit-hud div:first-child dd {
+  color: var(--cyan);
+  font-weight: 700;
+  font-family: var(--font-sans);
+}
+
+.circuit-amber {
+  color: #fbbf24;
+}
+
+.circuit-high {
+  color: #34d399;
+}
+
+/* Dock: plot canvas above a strip of readout chips. */
+.circuit-plot {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.circuit-plot-canvas {
+  position: relative;
+  flex: 1;
+  min-block-size: 60px;
+}
+
+.circuit-plot-canvas canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.circuit-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 10px;
+  border-block-start: 1px solid var(--border);
+}
+
+.circuit-chips div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-card);
+  font-size: 11px;
+}
+
+.circuit-chips dt {
+  color: var(--text-sub);
+}
+
+.circuit-chips dd {
+  margin: 0;
+}
