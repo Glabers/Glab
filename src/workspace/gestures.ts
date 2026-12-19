@@ -19,12 +19,14 @@ export const TOUCH_BOX_HOLD_MS = 450
 const DRAG_SLOP_PX = 6
 /** Pick radius in screen pixels, converted to world units at the current zoom. */
 const HIT_TOLERANCE_PX = 6
+/** Zoom factor for one mouse-wheel notch (about 100px of deltaY); trackpads send smaller deltas and zoom smoothly. */
 const WHEEL_STEP = 1.1
+const WHEEL_NOTCH_PX = 100
 
 type Gesture<I extends WorkspaceItem> =
   | { kind: 'idle' }
   | { kind: 'pan'; start: Point; cam: Camera }
-  | { kind: 'pinch'; dist: number; mid: Point; cam: Camera }
+  | { kind: 'pinch'; ids: [number, number]; dist: number; mid: Point; cam: Camera }
   /** Pressed on empty space; becomes pan, box or a placement once we know more. */
   | { kind: 'pending'; start: Point; at: number; shift: boolean; touch: boolean }
   | { kind: 'box'; start: Point; base: Selection }
@@ -54,6 +56,18 @@ export class GestureController<I extends WorkspaceItem> {
     this.host = host
   }
 
+  /** Pinch baseline from the first two fingers down, at the current camera. */
+  private startPinch() {
+    const [[ia, a], [ib, b]] = [...this.pointers.entries()]
+    this.gesture = {
+      kind: 'pinch',
+      ids: [ia, ib],
+      dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+      mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+      cam: this.ws.store.getState().camera,
+    }
+  }
+
   get mode(): Gesture<I>['kind'] {
     return this.gesture.kind
   }
@@ -67,13 +81,7 @@ export class GestureController<I extends WorkspaceItem> {
     this.pointers.set(e.id, p)
     if (this.pointers.size === 2) {
       this.abort()
-      const [a, b] = [...this.pointers.values()]
-      this.gesture = {
-        kind: 'pinch',
-        dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
-        mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
-        cam: this.ws.store.getState().camera,
-      }
+      this.startPinch()
       return
     }
     if (this.pointers.size > 2) return
@@ -132,8 +140,9 @@ export class GestureController<I extends WorkspaceItem> {
         this.ws.setCamera({ ...g.cam, x: g.cam.x - (p.x - g.start.x) / g.cam.zoom, y: g.cam.y - (p.y - g.start.y) / g.cam.zoom })
         return
       case 'pinch': {
-        if (this.pointers.size < 2) return
-        const [a, b] = [...this.pointers.values()]
+        const a = this.pointers.get(g.ids[0])
+        const b = this.pointers.get(g.ids[1])
+        if (!a || !b) return
         const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))
         const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
         // Zoom around the starting midpoint, then follow the midpoint so two fingers also pan.
@@ -169,7 +178,9 @@ export class GestureController<I extends WorkspaceItem> {
         g.moved = true
         const items = this.ws.doc().items.map((it) => {
           const o = g.orig.get(it.id)
-          return o ? this.ws.adapter.translate(o, dx, dy) : it
+          if (!o) return it
+          // Back at the start: reuse the originals so the store sees no change and records no step.
+          return dx === 0 && dy === 0 ? o : this.ws.adapter.translate(o, dx, dy)
         })
         this.ws.setTransient({ items })
         return
@@ -181,8 +192,10 @@ export class GestureController<I extends WorkspaceItem> {
     this.pointers.delete(e.id)
     const g = this.gesture
     if (g.kind === 'pinch') {
-      // Lifting one finger of a pinch must not turn the other into a pan or box.
+      // Lifting one finger of a pinch must not turn the other into a pan or box; with a third finger
+      // still down, continue from a fresh baseline so the camera doesn't jump.
       if (this.pointers.size === 0) this.gesture = { kind: 'idle' }
+      else if (this.pointers.size >= 2 && g.ids.includes(e.id)) this.startPinch()
       return
     }
     this.gesture = { kind: 'idle' }
@@ -223,9 +236,12 @@ export class GestureController<I extends WorkspaceItem> {
     this.gesture = { kind: 'idle' }
   }
 
+  /** deltaY in pixels (callers convert line and page deltas). */
   wheel(sx: number, sy: number, deltaY: number) {
+    if (!Number.isFinite(deltaY) || deltaY === 0) return
     const cam = this.ws.store.getState().camera
-    const factor = deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP
+    const notches = Math.max(-1, Math.min(1, deltaY / WHEEL_NOTCH_PX))
+    const factor = Math.pow(WHEEL_STEP, -notches)
     this.ws.setCamera(zoomAt(cam, { x: sx, y: sy }, cam.zoom * factor, this.ws.store.getState().view))
   }
 }

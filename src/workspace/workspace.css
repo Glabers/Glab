@@ -265,11 +265,10 @@
   gap: 6px;
 }
 
-.ws-item-type {
+.ws-item-title {
   margin: 0;
   color: var(--cyan);
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 /* Canvas */

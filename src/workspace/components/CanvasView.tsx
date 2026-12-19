@@ -13,6 +13,8 @@ const MAJOR_EVERY = 5
 /** Grid dots closer than this on screen are skipped; they would only add noise and cost. */
 const MIN_DOT_SPACING_PX = 8
 const MAX_DPR = 2
+/** Pixels per line for wheel events reported in lines (Firefox). */
+const LINE_PX = 33
 
 interface Props<I extends WorkspaceItem> {
   ws: Workspace<I>
@@ -69,8 +71,12 @@ export function CanvasView<I extends WorkspaceItem>({
   useEffect(() => {
     firstLayoutRef.current = onFirstLayout
   })
-  const hoveredId = useWorkspace(ws, (s) => s.hoveredId)
-  const hovered = hoveredId && hoverReadout ? ws.index().byId.get(hoveredId) : undefined
+  const redrawReadyRef = useRef(onRedrawReady)
+  useEffect(() => {
+    redrawReadyRef.current = onRedrawReady
+  })
+  // Selecting the item itself (not just its id) re-renders the card when the item is edited or deleted.
+  const hovered = useWorkspace(ws, (s) => (s.hoveredId ? ws.index(s.history.present).byId.get(s.hoveredId) : undefined))
 
   useEffect(() => {
     const container = containerRef.current
@@ -160,7 +166,7 @@ export function CanvasView<I extends WorkspaceItem>({
     const markDirty = () => {
       dirty = true
     }
-    onRedrawReady?.(markDirty)
+    redrawReadyRef.current?.(markDirty)
     const unsubWs = ws.store.subscribe(markDirty)
     const unsubUi = uiStore.subscribe(markDirty)
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null
@@ -168,6 +174,7 @@ export function CanvasView<I extends WorkspaceItem>({
     resize()
     raf = requestAnimationFrame(frame)
 
+    const viewHeight = () => ws.store.getState().view.h
     const toInput = (e: PointerEvent): PointerInput => {
       const r = canvas.getBoundingClientRect()
       return {
@@ -195,7 +202,8 @@ export function CanvasView<I extends WorkspaceItem>({
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
       const r = canvas.getBoundingClientRect()
-      controller.wheel(e.clientX - r.left, e.clientY - r.top, e.deltaY)
+      const unit = e.deltaMode === 1 ? LINE_PX : e.deltaMode === 2 ? viewHeight() : 1
+      controller.wheel(e.clientX - r.left, e.clientY - r.top, e.deltaY * unit)
     }
     const onContext = (e: Event) => e.preventDefault()
     const onBlur = () => controller.abort()
@@ -224,7 +232,7 @@ export function CanvasView<I extends WorkspaceItem>({
       canvas.removeEventListener('contextmenu', onContext)
       window.removeEventListener('blur', onBlur)
     }
-  }, [ws, animate, onRedrawReady])
+  }, [ws, animate])
 
   return (
     <div ref={containerRef} className="ws-canvas-wrap">

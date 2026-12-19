@@ -126,6 +126,7 @@ export const en: Messages = {
     note: 'Demo items: this is how the shared workspace looks until the lab plugs in.',
     block: 'Block',
     node: 'Node',
+    link: 'Link',
     groupParts: 'Demo items',
     label: 'Label',
     value: 'Value',

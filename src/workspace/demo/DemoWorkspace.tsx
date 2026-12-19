@@ -23,9 +23,11 @@ function chain(): DemoItem[] {
 
 function DemoInspector({ item, ws }: { item: DemoItem; ws: WorkspaceApi<DemoItem> }) {
   const { t } = useTranslation()
+  const title = <p className="ws-item-title">{t(`demo.${item.type}`)}</p>
   if (item.type === 'block') {
     return (
       <>
+        {title}
         <label className="ws-field">
           <span>{t('demo.label')}</span>
           <input
@@ -54,8 +56,12 @@ function DemoInspector({ item, ws }: { item: DemoItem; ws: WorkspaceApi<DemoItem
       </>
     )
   }
-  if (item.type === 'node') return <p className="ws-muted">{t('demo.clickToToggle')}</p>
-  return null
+  return (
+    <>
+      {title}
+      {item.type === 'node' && <p className="ws-muted">{t('demo.clickToToggle')}</p>}
+    </>
+  )
 }
 
 function DemoReadouts() {
@@ -102,7 +108,7 @@ function HoverCard({ item }: { item: DemoItem }) {
   const { t } = useTranslation()
   return (
     <div className="demo-hover">
-      <strong className="mono">{item.type.toUpperCase()}</strong>
+      <strong>{t(`demo.${item.type}`)}</strong>
       {item.type === 'block' && (
         <span>
           {item.label} · <bdi className="mono">{formatEng(item.value, 'Ω')}</bdi>

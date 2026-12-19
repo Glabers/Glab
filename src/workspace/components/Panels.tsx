@@ -180,7 +180,6 @@ export function InspectorContent<I extends WorkspaceItem>({ ws, onCopy, render }
   if (!item) return null
   return (
     <div className="ws-section">
-      <p className="ws-item-type mono">{item.type}</p>
       {render?.(item, ws)}
       <div className="ws-row">
         {ws.adapter.rotate && <ToolButton icon="⟳" label={t('workspace.rotate')} onClick={() => ws.rotateSelection()} />}

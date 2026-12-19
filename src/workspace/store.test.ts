@@ -87,6 +87,44 @@ describe('undo covers every board edit', () => {
   })
 })
 
+describe('edits during a drag and edits that change nothing', () => {
+  it('refuses rotate, delete and paste while a drag is in progress, leaving one clean step', () => {
+    const ws = setup()
+    ws.setSelection(new Set(['block_1']))
+    ws.copy()
+    ws.beginTransient()
+    ws.setTransient({ items: ws.doc().items.map((it) => (it.id === 'block_1' ? demoAdapter.translate(it, 20, 0) : it)) })
+    expect(ws.rotateSelection()).toBe(false)
+    expect(ws.deleteSelection()).toBe(0)
+    expect(ws.paste()).toBe(0)
+    ws.endTransient(true)
+    expect(ws.store.getState().history.past).toHaveLength(1)
+    expect(block(ws, 'block_1')).toMatchObject({ x: -100, rot: 0 })
+    ws.undo()
+    expect(block(ws, 'block_1')).toMatchObject({ x: -120, rot: 0 })
+  })
+
+  it('a drag that moves nothing (only a link, or back to the start) leaves no undo step', () => {
+    const ws = setup()
+    const start = ws.doc().items
+    ws.beginTransient()
+    ws.setTransient({ items: start.map((it) => (it.type === 'link' ? demoAdapter.translate(it, 20, 0) : it)) })
+    ws.endTransient(true)
+    ws.beginTransient()
+    ws.setTransient({ items: start.map((it) => demoAdapter.translate(it, 20, 0)) })
+    ws.setTransient({ items: [...start] })
+    ws.endTransient(true)
+    expect(ws.store.getState().history.past).toHaveLength(0)
+  })
+
+  it('clearing an already empty board leaves no undo step', () => {
+    const ws = setup()
+    ws.setItems([])
+    ws.setItems([])
+    expect(ws.store.getState().history.past).toHaveLength(1)
+  })
+})
+
 describe('delete', () => {
   it('removes the selection and the links attached to it, as one step', () => {
     const ws = setup()

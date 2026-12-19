@@ -31,8 +31,13 @@ function BlockInspector({ item, ws }: { item: DemoItem; ws: WorkspaceApi<DemoIte
   )
 }
 
+function hoverReadout(item: DemoItem) {
+  return <span>hover {item.id} {item.type === 'node' ? String(item.on) : ''}</span>
+}
+
 function renderWorkspace() {
   const ws = createWorkspace(demoAdapter, { initialItems: demoBoard() })
+  const digital = createWorkspace({ ...demoAdapter, labId: 'digital' }, { initialItems: [] })
   const router = createMemoryRouter(
     [
       {
@@ -46,15 +51,16 @@ function renderWorkspace() {
             flow
             renderInspector={(item, w) => <BlockInspector item={item} ws={w} />}
             dock={{ title: 'Dock', content: <p>dock body</p> }}
+            hoverReadout={hoverReadout}
           />
         ),
       },
-      { path: '/digital', element: <p>digital page</p> },
+      { path: '/digital', element: <Workspace ws={digital} title="digital page" /> },
     ],
     { initialEntries: ['/analog'] },
   )
   render(<RouterProvider router={router} />)
-  return { ws, router, user: userEvent.setup() }
+  return { ws, digital, router, user: userEvent.setup() }
 }
 
 const has = (ws: WorkspaceApi<DemoItem>, id: string) => ws.doc().items.some((it) => it.id === id)
@@ -151,6 +157,27 @@ describe('keyboard shortcuts', () => {
     expect(uiStore.getState().running).toBe(false)
   })
 
+  it('keys pressed during a drag do nothing', async () => {
+    const { ws, user } = renderWorkspace()
+    act(() => ws.setSelection(new Set(['block_1'])))
+    ws.beginTransient()
+    await user.keyboard('{Delete}r')
+    ws.endTransient(false)
+    expect(has(ws, 'block_1')).toBe(true)
+    expect((ws.doc().items[0] as DemoBlock).rot).toBe(0)
+    expect(ws.store.getState().history.past).toHaveLength(0)
+  })
+
+  it('Ctrl+C with page text selected leaves the copy to the browser', async () => {
+    const { ws, user } = renderWorkspace()
+    act(() => ws.setSelection(new Set(['block_1'])))
+    const text = screen.getByText('dock body')
+    window.getSelection()!.selectAllChildren(text)
+    await user.keyboard('{Control>}c{/Control}')
+    expect(uiStore.getState().clipboard).toBeNull()
+    window.getSelection()!.removeAllRanges()
+  })
+
   it('shortcuts are off while the install dialog is open; Escape closes it', async () => {
     const { ws, user } = renderWorkspace()
     act(() => ws.setSelection(new Set(['block_1'])))
@@ -231,6 +258,21 @@ describe('panels', () => {
   })
 })
 
+describe('hover readout', () => {
+  it('follows edits to the hovered item and disappears when it is deleted', async () => {
+    const { ws } = renderWorkspace()
+    act(() => ws.setHovered('node_1'))
+    expect(screen.getByText('hover node_1 true')).toBeInTheDocument()
+    act(() => ws.updateItem('node_1', (it) => ({ ...it, on: false })))
+    expect(screen.getByText('hover node_1 false')).toBeInTheDocument()
+    act(() => {
+      ws.setSelection(new Set(['node_1']))
+      ws.deleteSelection()
+    })
+    expect(screen.queryByText(/hover node_1/)).toBeNull()
+  })
+})
+
 describe('bottom dock', () => {
   it('collapses, expands and maximises', async () => {
     const { user } = renderWorkspace()
@@ -281,15 +323,21 @@ describe('save and load', () => {
     expect(await screen.findByText('Could not read the file')).toBeInTheDocument()
     const bad = new File([buildSaveFile('analog', [{ id: 'q', type: 'unknown' }])], 'y.json')
     await user.upload(screen.getByTestId('workspace-file-input'), bad)
+    expect(await screen.findAllByText('Could not read the file')).toHaveLength(2)
     expect(ws.doc().items).toHaveLength(5)
   })
 
-  it('a file saved in another lab switches to that lab', async () => {
-    const { router, user } = renderWorkspace()
-    const file = new File([buildSaveFile('digital', [])], 'd.json')
-    await user.upload(screen.getByTestId('workspace-file-input'), file)
-    expect(await screen.findByText('digital page')).toBeInTheDocument()
+  it('a file saved in another lab switches to that lab and loads there', async () => {
+    // The pending file is applied once the target lab's canvas has a size.
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600)
+    const { ws, digital, router, user } = renderWorkspace()
+    const items = [{ id: 'node_7', type: 'node', x: 0, y: 0, on: true }]
+    await user.upload(screen.getByTestId('workspace-file-input'), new File([buildSaveFile('digital', items as DemoItem[])], 'd.json'))
+    expect(await screen.findByRole('heading', { level: 2, name: 'digital page' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/digital')
+    expect(digital.doc().items.map((it) => it.id)).toEqual(['node_7'])
+    expect(ws.doc().items).toHaveLength(5)
   })
 })
 

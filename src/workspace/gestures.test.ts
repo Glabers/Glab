@@ -37,6 +37,16 @@ describe('mouse', () => {
     expect(blockAt(ws, 'block_1')).toMatchObject({ x: -120, y: 0 })
   })
 
+  it('dragging a part away and back to where it started leaves no undo step', () => {
+    const { ws, g } = setup()
+    g.down(ptr(-120, 0))
+    g.move(ptr(-80, 0))
+    g.move(ptr(-121, 2))
+    g.up(ptr(-121, 2))
+    expect(blockAt(ws, 'block_1')).toMatchObject({ x: -120, y: 0 })
+    expect(ws.store.getState().history.past).toHaveLength(0)
+  })
+
   it('moves the whole selected group when dragging one of its items', () => {
     const { ws, g } = setup()
     ws.setSelection(new Set(['block_1', 'block_2']))
@@ -85,10 +95,20 @@ describe('mouse', () => {
 
   it('wheel zooms around the cursor, keeping the world point under it', () => {
     const { ws, g } = setup()
-    g.wheel(300, 200, -1) // world (100, 0)
+    g.wheel(300, 200, -100) // one notch up, at world (100, 0)
     const cam = ws.store.getState().camera
     expect(cam.zoom).toBeCloseTo(1.1)
     expect((300 - 200) / cam.zoom + cam.x).toBeCloseTo(100)
+  })
+
+  it('wheel zoom follows the scroll amount, and a horizontal scroll does not zoom', () => {
+    const { ws, g } = setup()
+    g.wheel(200, 200, 0)
+    expect(ws.store.getState().camera.zoom).toBe(1)
+    g.wheel(200, 200, 10) // a small trackpad step
+    const z = ws.store.getState().camera.zoom
+    expect(z).toBeLessThan(1)
+    expect(z).toBeGreaterThan(1 / 1.1)
   })
 
   it('with a palette tool, a click on the board places a part', () => {
@@ -147,5 +167,25 @@ describe('touch', () => {
     expect(ws.store.getState().camera).toEqual(cam)
     g.up(touch(-300, 0, 2))
     expect(ws.store.getState().history.past).toHaveLength(0)
+  })
+
+  it('two fingers moving together pan the board', () => {
+    const { ws, g } = setup()
+    g.down(touch(-50, 150, 1))
+    g.down(touch(50, 150, 2))
+    g.move(touch(-20, 170, 1))
+    g.move(touch(80, 170, 2))
+    expect(ws.store.getState().camera).toMatchObject({ x: -30, y: -20, zoom: 1 })
+  })
+
+  it('lifting one pinch finger while a third is down does not make the camera jump', () => {
+    const { ws, g } = setup()
+    g.down(touch(-50, 150, 1))
+    g.down(touch(50, 150, 2))
+    g.down(touch(0, -150, 3))
+    g.up(touch(50, 150, 2))
+    const before = ws.store.getState().camera
+    g.move(touch(-50, 150, 1)) // nothing moved yet
+    expect(ws.store.getState().camera).toEqual(before)
   })
 })

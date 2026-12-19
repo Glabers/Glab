@@ -60,6 +60,8 @@ export interface Workspace<I extends WorkspaceItem> {
 
   undo(): void
   redo(): void
+  /** True while a gesture (drag) is in progress; edits are refused until it ends. */
+  busy(): boolean
   /** Starts a gesture whose intermediate states (a drag) should not each become an undo step. */
   beginTransient(): void
   setTransient(doc: Doc<I>): void
@@ -118,14 +120,20 @@ export function createWorkspace<I extends WorkspaceItem>(
     store.setState({ history, selection: sel })
   }
 
-  function commitDoc(next: Doc<I>, opts: EditOptions = {}, selection?: Selection) {
+  /** Records `next` as an undo step. Refused mid-gesture (a key pressed during a drag) and skipped when nothing changed. */
+  function commitDoc(next: Doc<I>, opts: EditOptions = {}, selection?: Selection): boolean {
+    if (transientBase) return false
+    if (sameItems(next, doc())) {
+      if (selection) ws.setSelection(selection)
+      return false
+    }
     setHistory(hist.commit(get().history, next, { coalesceKey: opts.coalesceKey, now: now(), limit }), selection)
+    return true
   }
 
   function pasteClip(items: readonly I[], offset: number): number {
     const { doc: next, ids } = pasteItems(doc(), items, offset, offset, adapter)
-    if (ids.length === 0) return 0
-    commitDoc(next, {}, new Set(ids))
+    if (ids.length === 0 || !commitDoc(next, {}, new Set(ids))) return 0
     return ids.length
   }
 
@@ -139,12 +147,12 @@ export function createWorkspace<I extends WorkspaceItem>(
       return doc().items.filter((it) => sel.has(it.id))
     },
 
-    setItems: (items, opts) => commitDoc({ items }, opts),
+    setItems: (items, opts) => void commitDoc({ items }, opts),
     updateItem: (id, fn, opts) => {
       const next = mapItems(doc(), new Set([id]), fn)
-      if (next !== doc()) commitDoc(next, opts)
+      commitDoc(next, opts)
     },
-    addItem: (item) => commitDoc({ items: [...doc().items, item] }, {}, new Set([item.id])),
+    addItem: (item) => void commitDoc({ items: [...doc().items, item] }, {}, new Set([item.id])),
     createAt: (toolId, at) => {
       if (!adapter.create) return null
       const item = adapter.create(toolId, { x: snap(at.x), y: snap(at.y) }, ws.newId(toolId))
@@ -157,16 +165,13 @@ export function createWorkspace<I extends WorkspaceItem>(
       if (sel.size === 0) return 0
       const before = doc().items.length
       const next = deleteItems(doc(), sel, adapter)
-      commitDoc(next, {}, EMPTY_SELECTION)
-      return before - next.items.length
+      return commitDoc(next, {}, EMPTY_SELECTION) ? before - next.items.length : 0
     },
     rotateSelection: () => {
       const rotate = adapter.rotate
       if (!rotate) return false
       const next = mapItems(doc(), get().selection, (it) => rotate(it))
-      if (next === doc()) return false
-      commitDoc(next)
-      return true
+      return commitDoc(next)
     },
 
     setSelection: (sel) => store.setState({ selection: pruneSelection(sel, doc()) }),
@@ -180,6 +185,7 @@ export function createWorkspace<I extends WorkspaceItem>(
       if (transientBase) return
       setHistory(hist.redo(get().history))
     },
+    busy: () => transientBase !== null,
     beginTransient: () => {
       transientBase = doc()
     },
@@ -192,7 +198,7 @@ export function createWorkspace<I extends WorkspaceItem>(
       if (!base) return
       transientBase = null
       const h = get().history
-      if (shouldCommit) setHistory(hist.commitFrom(h, base, h.present, { now: now(), limit }))
+      if (shouldCommit && !sameItems(base, h.present)) setHistory(hist.commitFrom(h, base, h.present, { now: now(), limit }))
       else setHistory({ ...h, present: base })
     },
 
@@ -230,6 +236,13 @@ export function createWorkspace<I extends WorkspaceItem>(
     setBox: (box) => store.setState({ box }),
   }
   return ws
+}
+
+/** Same items in the same order: an edit that changed nothing (dragging only a wire, clearing an empty board). */
+function sameItems<I extends WorkspaceItem>(a: Doc<I>, b: Doc<I>): boolean {
+  if (a === b) return true
+  if (a.items.length !== b.items.length) return false
+  return a.items.every((it, i) => it === b.items[i])
 }
 
 export function useWorkspace<I extends WorkspaceItem, T>(ws: Workspace<I>, selector: (s: WorkspaceState<I>) => T): T {

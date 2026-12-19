@@ -82,6 +82,8 @@ export function Workspace<I extends WorkspaceItem>({
       if (e.defaultPrevented || isModalOpen()) return
       const action = resolveShortcut(e, { toolKeys, hasSim: sim })
       if (!action) return
+      // Selected page text keeps the browser's own copy.
+      if ((action.kind === 'copy' || action.kind === 'cut') && hasTextSelection()) return
       e.preventDefault()
       cmd.run(action)
     }
@@ -152,6 +154,11 @@ export function Workspace<I extends WorkspaceItem>({
       <InstallDialog />
     </div>
   )
+}
+
+function hasTextSelection() {
+  const sel = window.getSelection()
+  return sel !== null && !sel.isCollapsed && sel.toString().trim() !== ''
 }
 
 function isModalOpen() {
