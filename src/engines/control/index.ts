@@ -10,6 +10,7 @@ export {
   inputCount,
   isBlockType,
   isNonlinear,
+  isSource,
   outputCount,
   padeDelay,
 } from './blocks.ts'

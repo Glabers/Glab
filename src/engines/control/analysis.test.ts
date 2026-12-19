@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { analyzeDiagram } from './analysis.ts'
-import { blockToTf, createBlock, padeDelay } from './blocks.ts'
+import { blockFrequencyResponse, blockToTf, createBlock, padeDelay } from './blocks.ts'
 import { polyEval, ratEvalComplex } from './poly.ts'
 import { CONTROL_PRESETS } from './presets.ts'
 import type { ControlBlock, ControlConnection, ControlDiagram } from './types.ts'
@@ -215,6 +215,8 @@ describe('Bode', () => {
     expect(a.poles).toHaveLength(3) // PI (1) + plant (1) + 1st-order Padé (1)
     const p2 = padeDelay(0.4, 2)
     // 2nd order Padé of e^{-0.4 s} at s = j: phase close to -0.4 rad
+    const exact = blockFrequencyResponse(createBlock('delay', 'd', { td: 0.4 }), 1)
+    expect(Math.atan2(exact.im, exact.re)).toBeCloseTo(-0.4, 12)
     const v = ratEvalComplex(p2, { re: 0, im: 1 })
     expect(Math.hypot(v.re, v.im)).toBeCloseTo(1, 12)
     expect(Math.atan2(v.im, v.re)).toBeCloseTo(-0.4, 4)
