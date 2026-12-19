@@ -37,8 +37,9 @@ let lab: ArduinoLab
 
 async function mount(preset: string | null = 'blink') {
   lab = createArduinoLab({ initialPreset: preset })
-  render(<ArduinoLabView lab={lab} />)
+  const view = render(<ArduinoLabView lab={lab} />)
   await act(async () => {})
+  return view
 }
 
 /** Simulated time in frame steps, as the page's animation loop does. */
@@ -180,6 +181,31 @@ describe('parts and 3D view', () => {
     expect(green && isPart(green) && green.col).toBe(3)
   })
 
+  it('undoes and redoes a move with the buttons and with Ctrl+Z / Ctrl+Y', async () => {
+    await mount(null)
+    fireEvent.click(screen.getByRole('button', { name: 'Red LED' }))
+    const id = lab.ws.doc().items[0].id
+    const col = () => {
+      const it = lab.ws.doc().items.find((i) => i.id === id)
+      return it && isPart(it) ? it.col : undefined
+    }
+    const start = col()
+    fireEvent.click(screen.getByRole('button', { name: 'Move right' }))
+    const moved = col()
+    expect(moved).toBeGreaterThan(start!)
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(col()).toBe(start)
+    fireEvent.click(screen.getByRole('button', { name: 'Redo' }))
+    expect(col()).toBe(moved)
+    fireEvent.keyDown(window, { key: 'z', code: 'KeyZ', ctrlKey: true })
+    expect(col()).toBe(start)
+    fireEvent.keyDown(window, { key: 'y', code: 'KeyY', ctrlKey: true })
+    expect(col()).toBe(moved)
+    fireEvent.keyDown(window, { key: 'z', code: 'KeyZ', ctrlKey: true })
+    fireEvent.keyDown(window, { key: 'Z', code: 'KeyZ', ctrlKey: true, shiftKey: true })
+    expect(col()).toBe(moved)
+  })
+
   it('wires by clicking two pins in the 3D view; Escape cancels a started wire', async () => {
     await mount(null)
     fireEvent.click(screen.getByRole('button', { name: '3D wiring' }))
@@ -235,5 +261,52 @@ describe('parts and 3D view', () => {
     await mount()
     expect(screen.getByRole('button', { name: 'עצור' })).toBeInTheDocument()
     expect(screen.getByRole('combobox')).toHaveDisplayValue('1. Blink — הבהוב לד (Pin 13)')
+  })
+})
+
+describe('leaving the page', () => {
+  let pending: Map<number, FrameRequestCallback>
+
+  beforeEach(() => {
+    pending = new Map()
+    let next = 1
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      pending.set(next, cb)
+      return next++
+    })
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => pending.delete(id))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('disposes the 3D view', async () => {
+    const view = await mount()
+    const fake = scene.instance!
+    view.unmount()
+    expect(fake.dispose).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops the frame loop', async () => {
+    const view = await mount()
+    expect(pending.size).toBe(1)
+    view.unmount()
+    expect(pending.size).toBe(0)
+  })
+
+  it('stops listening to keys', async () => {
+    const view = await mount(null)
+    fireEvent.click(screen.getByRole('button', { name: 'Push button' }))
+    view.unmount()
+    fireEvent.keyDown(window, { key: 'Delete', code: 'Delete' })
+    expect(lab.ws.doc().items).toHaveLength(1)
+  })
+
+  it('stops listening for the tab coming back', async () => {
+    const add = vi.spyOn(document, 'addEventListener')
+    const remove = vi.spyOn(document, 'removeEventListener')
+    const view = await mount()
+    const added = add.mock.calls.filter(([type]) => type === 'visibilitychange').map(([, fn]) => fn)
+    expect(added).toHaveLength(1)
+    view.unmount()
+    expect(remove.mock.calls.filter(([type, fn]) => type === 'visibilitychange' && fn === added[0])).toHaveLength(1)
   })
 })
