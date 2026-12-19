@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { useStore } from 'zustand'
-import { ui, useUi, useWorkspace } from '../../../workspace'
+import { ToolButton, ui, useUi, useWorkspace } from '../../../workspace'
 import type { ArduinoLab } from '../lab'
 import { isPart, WIRE_COLORS } from '../model'
 import { arduino } from '../../../engines'
-import { Btn } from './Btn'
 
 interface Props {
   lab: ArduinoLab
@@ -33,7 +32,7 @@ export function LabToolbar({ lab, narrow, onResetCamera, onSound }: Props) {
 
   return (
     <div className="ws-toolbar ard-toolbar" role="toolbar" aria-label={t('toolbar')}>
-      <Btn
+      <ToolButton
         icon="🧰"
         label={t('palette')}
         title={t('paletteTitle')}
@@ -43,13 +42,13 @@ export function LabToolbar({ lab, narrow, onResetCamera, onSound }: Props) {
       />
       <div className="ws-group">
         {running ? (
-          <Btn icon="■" label={t('stop')} title={t('stopTitle')} tone="rose" onClick={lab.stop} />
+          <ToolButton icon="■" label={t('stop')} title={t('stopTitle')} tone="rose" onClick={lab.stop} />
         ) : (
-          <Btn icon="▶" label={t('run')} title={t('runTitle')} tone="emerald" onClick={lab.run} />
+          <ToolButton icon="▶" label={t('run')} title={t('runTitle')} tone="emerald" onClick={lab.run} />
         )}
       </div>
       <div className="ws-group">
-        <Btn
+        <ToolButton
           icon="🔌"
           label={wireMode ? t('wireActive') : t('wire')}
           title={t('wireTitle')}
@@ -73,7 +72,7 @@ export function LabToolbar({ lab, narrow, onResetCamera, onSound }: Props) {
         </div>
       </div>
       <div className="ws-group">
-        <Btn icon="🗑" label={t('deleteSelected')} title={t('deleteTitle')} tone="rose" disabled={!selected} onClick={lab.deleteSelected} />
+        <ToolButton icon="🗑" label={t('deleteSelected')} title={t('deleteTitle')} tone="rose" disabled={!selected} onClick={lab.deleteSelected} />
         <button type="button" className="ws-btn" title={t('moveTitle')} aria-label={t('moveLeft')} disabled={!movable} onClick={() => lab.moveSelected(-1)}>
           <span aria-hidden="true">◀</span>
         </button>
@@ -82,12 +81,12 @@ export function LabToolbar({ lab, narrow, onResetCamera, onSound }: Props) {
         </button>
       </div>
       <div className="ws-group">
-        <Btn icon="↩" label={t('undo')} disabled={!canUndo} onClick={() => lab.ws.undo()} />
-        <Btn icon="↪" label={t('redo')} disabled={!canRedo} onClick={() => lab.ws.redo()} />
+        <ToolButton icon="↩" label={t('undo')} disabled={!canUndo} onClick={() => lab.ws.undo()} />
+        <ToolButton icon="↪" label={t('redo')} disabled={!canRedo} onClick={() => lab.ws.redo()} />
       </div>
       <div className="ws-group">
-        <Btn icon="📷" label={t('resetCamera')} onClick={onResetCamera} />
-        <Btn
+        <ToolButton icon="📷" label={t('resetCamera')} onClick={onResetCamera} />
+        <ToolButton
           icon={audioOn ? '🔊' : '🔇'}
           label={audioOn ? t('soundOn') : t('soundOff')}
           title={t('soundTitle')}
@@ -95,10 +94,10 @@ export function LabToolbar({ lab, narrow, onResetCamera, onSound }: Props) {
           tone={audioOn ? 'emerald' : undefined}
           onClick={() => onSound(!audioOn)}
         />
-        <Btn icon="🧹" label={t('clear')} title={t('clearTitle')} tone="rose" onClick={lab.clearBoard} />
+        <ToolButton icon="🧹" label={t('clear')} title={t('clearTitle')} tone="rose" onClick={lab.clearBoard} />
       </div>
       <div className="ws-group ws-group-end">
-        <Btn
+        <ToolButton
           icon="💻"
           label={t('code')}
           title={t('codeTitle')}

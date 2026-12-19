@@ -205,7 +205,7 @@
 .ard-c-amber { color: #eab308; }
 
 /* Code panel */
-.ws-panel.ard-code-panel {
+.ard .ws-panel-end {
   inline-size: 340px;
   max-inline-size: 44vw;
   overflow: hidden;
@@ -334,7 +334,7 @@
 }
 
 @media (max-width: 1080px) {
-  .ws-panel.ard-code-panel {
+  .ard .ws-panel-end {
     inline-size: 360px;
     max-inline-size: 94vw;
   }

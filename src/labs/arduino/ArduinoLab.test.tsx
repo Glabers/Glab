@@ -164,7 +164,7 @@ describe('parts and 3D view', () => {
     expect(items).toHaveLength(1)
     expect(scene.instance!.setItems).toHaveBeenLastCalledWith(items)
     expect(screen.getByText(/Selected: Push button \(column 1\)/)).toBeInTheDocument()
-    fireEvent.keyDown(window, { key: 'Delete' })
+    fireEvent.keyDown(window, { key: 'Delete', code: 'Delete' })
     expect(lab.ws.doc().items).toHaveLength(0)
   })
 
@@ -186,7 +186,7 @@ describe('parts and 3D view', () => {
     expect(scene.instance!.setWireMode).toHaveBeenLastCalledWith(true)
     act(() => scene.handlers!.onClick({ kind: 'pin', ref: 'ard:D13', info: { kind: 'ard', name: 'D13' } }))
     expect(scene.instance!.setWireStart).toHaveBeenLastCalledWith('ard:D13')
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' })
     expect(scene.instance!.setWireStart).toHaveBeenLastCalledWith(null)
     act(() => scene.handlers!.onClick({ kind: 'pin', ref: 'ard:D13', info: { kind: 'ard', name: 'D13' } }))
     act(() => scene.handlers!.onClick({ kind: 'pin', ref: 'bb:5:a', info: { kind: 'bb', col: 5, row: 'a' } }))

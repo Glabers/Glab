@@ -37,7 +37,6 @@ export const he = {
   soundUnavailable: 'הדפדפן לא מאפשר שמע',
   clear: 'נקה',
   clearTitle: 'נקה את המטריצה',
-  close: 'סגור',
   partsHeading: 'ספריית רכיבים',
   // The left-to-right mark keeps "++" after "C" in right-to-left text.
   codeHeading: 'עורך קוד Arduino C++\u200E',

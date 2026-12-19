@@ -38,7 +38,6 @@ export const en: Messages = {
   soundUnavailable: 'This browser does not allow audio',
   clear: 'Clear',
   clearTitle: 'Clear the breadboard',
-  close: 'Close',
   partsHeading: 'Parts library',
   codeHeading: 'Arduino C++ code editor',
   presets: 'Ready-made Arduino projects',

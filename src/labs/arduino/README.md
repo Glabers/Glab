@@ -62,14 +62,13 @@ neither three.js nor engine code (checked by grepping the built files).
 
 ## Workspace changes needed
 
-1. **`Workspace` can't host a 3D view.** It always renders `CanvasView`, and `Toolbar`, `SidePanel`, `BottomDock`,
-   `Toasts` and `ToolButton` aren't exported from `src/workspace/index.ts`. The lab re-creates a small panel, button
-   and toast list with the same classes. Proposal: a `view` prop that replaces the canvas, or export those parts.
-2. **Phone toolbar widens the page.** Below 768 px `.ws-toolbar .ws-btn-label` is `position: absolute`, but
+The lab builds its own layout from the workspace exports (`SidePanel`, `Toasts`, `ToolButton`, `isNarrow` /
+`subscribeNarrow`, `resolveShortcut`), so `Workspace` itself never has to host a 3D view. Still open:
+
+1. **Phone toolbar widens the page.** Below 768 px `.ws-toolbar .ws-btn-label` is `position: absolute`, but
    `.ws-toolbar` isn't positioned, so the labels escape its scroll box and the page gets a horizontal scrollbar
    (measured: `main` scrollWidth 788 px on the analog tab at 390 px wide). The lab adds `position: relative` to its
    own toolbar; the fix belongs in `workspace.css`.
-3. `isNarrow` / `subscribeNarrow` aren't exported; the lab repeats the 1080 px query.
 
 ## Deferred
 
