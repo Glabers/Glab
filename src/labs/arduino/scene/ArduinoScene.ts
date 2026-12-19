@@ -103,7 +103,7 @@ interface WireView {
 }
 
 type Gesture =
-  | { kind: 'orbit' | 'pan'; x: number; y: number; yaw: number; pitch: number; target: Vector3 }
+  | { kind: 'orbit' | 'pan'; button: number; x: number; y: number; yaw: number; pitch: number; target: Vector3 }
   | { kind: 'pinch'; d0: number; dist0: number; mid0: { x: number; y: number }; target: Vector3 }
   | { kind: 'button'; id: string }
 
@@ -130,6 +130,7 @@ export class ArduinoScene {
   private readonly startRing: Mesh
   private readonly haloTexture: CanvasTexture
   private highlight: Box3Helper | null = null
+  private readonly grid: GridHelper
   private selection: ReadonlySet<string> = new Set()
   private wireMode = false
   private dirty = true
@@ -162,7 +163,8 @@ export class ArduinoScene {
     const rim = new DirectionalLight(0x38bdf8, 0.9)
     rim.position.set(-10, 6, -8)
     this.scene.add(rim)
-    this.scene.add(new GridHelper(28, 28, 0x223354, 0x132038))
+    this.grid = new GridHelper(28, 28, 0x223354, 0x132038)
+    this.scene.add(this.grid)
 
     this.haloTexture = this.texture(128, 128, (ctx, w, h) => {
       const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2)
@@ -320,7 +322,10 @@ export class ArduinoScene {
     for (const g of this.geos.values()) g.dispose()
     for (const m of this.mats.values()) m.dispose()
     for (const t of this.textures) t.dispose()
+    this.grid.geometry.dispose()
+    this.grid.material.dispose()
     this.renderer.dispose()
+    this.renderer.forceContextLoss()
     c.remove()
   }
 
@@ -380,11 +385,11 @@ export class ArduinoScene {
         return
       }
     }
-    this.startDrag(e.clientX, e.clientY, e.shiftKey || e.button === 1 || e.button === 2)
+    this.startDrag(e.clientX, e.clientY, e.shiftKey || e.button === 1 || e.button === 2, e.button)
   }
 
-  private startDrag(x: number, y: number, pan: boolean) {
-    this.gesture = { kind: pan ? 'pan' : 'orbit', x, y, yaw: this.cam.yaw, pitch: this.cam.pitch, target: this.cam.target.clone() }
+  private startDrag(x: number, y: number, pan: boolean, button: number) {
+    this.gesture = { kind: pan ? 'pan' : 'orbit', button, x, y, yaw: this.cam.yaw, pitch: this.cam.pitch, target: this.cam.target.clone() }
   }
 
   private readonly onPointerMove = (e: PointerEvent) => {
@@ -422,7 +427,7 @@ export class ArduinoScene {
   private readonly onPointerUp = (e: PointerEvent) => {
     if (!this.pointers.has(e.pointerId)) return
     const g = this.gesture
-    const click = this.pointers.size === 1 && (g?.kind === 'orbit' || g?.kind === 'pan') && !this.moved
+    const click = this.pointers.size === 1 && (g?.kind === 'orbit' || g?.kind === 'pan') && g.button === 0 && !this.moved
     this.endPointer(e.pointerId)
     if (click) this.handlers.onClick(this.pick(e.clientX, e.clientY, this.wireMode))
   }
@@ -441,7 +446,7 @@ export class ArduinoScene {
     if (this.pointers.size === 1 && this.gesture?.kind === 'pinch') {
       // One finger left after a pinch keeps orbiting from where it is, without counting as a click.
       const [p] = [...this.pointers.values()]
-      this.startDrag(p.x, p.y, false)
+      this.startDrag(p.x, p.y, false, 0)
       this.moved = true
     } else if (this.pointers.size === 0) this.gesture = null
   }
