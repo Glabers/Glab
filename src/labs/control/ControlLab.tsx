@@ -11,6 +11,7 @@ import { LiveBar } from './components/LiveBar'
 import { labStore, useLab } from './labState'
 import { advanceLive, resetLive, updateLiveDiagram } from './live'
 import { buildPreset, type ControlItem } from './model'
+import { usePaletteAdd } from './usePaletteAdd'
 import { usePortWiring } from './usePortWiring'
 import './control.css'
 
@@ -103,6 +104,7 @@ export function ControlLab({ ws }: Props) {
   const lang = i18n.resolvedLanguage === 'en' ? 'en' : 'he'
 
   usePortWiring(rootRef, ws, redraw)
+  usePaletteAdd(ws)
 
   const tools = useMemo<ToolDef[]>(
     () => PALETTE.map(([type, icon, group]) => ({ id: type, icon, label: t(`blocks.${type}`), group: t(`groups.${group}`) })),

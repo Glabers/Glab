@@ -4,13 +4,13 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { control } from '../../engines'
 import i18n from '../../i18n'
-import { createWorkspace, type WorkspaceApi } from '../../workspace'
+import { createWorkspace, SELECT_TOOL, type WorkspaceApi } from '../../workspace'
 import { resetUi } from '../../workspace/uiStore'
 import { controlAdapter } from './adapter'
 import { ControlLab } from './ControlLab'
 import { labStore } from './labState'
 import { advanceLive, liveSim, stopLive } from './live'
-import { buildPreset, createBlockItem, type BlockItem, type ControlItem } from './model'
+import { buildPreset, createBlockItem, inputPorts, outputPort, type BlockItem, type ControlItem } from './model'
 
 type Ws = WorkspaceApi<ControlItem>
 
@@ -58,22 +58,56 @@ afterEach(async () => {
 })
 
 describe('palette', () => {
-  it('a palette tool places that block where the board is clicked', async () => {
+  it('one click on a palette item adds that block at the view centre, selected, with the select tool back', async () => {
     const { ws, user } = renderLab([])
     await user.click(screen.getByRole('button', { name: 'Gain' }))
-    pointer('pointerDown', 100, 40)
-    pointer('pointerUp', 100, 40)
     const g = find(ws, 'gain')
-    expect(g).toMatchObject({ x: 100, y: 40, k: 1.5, flip: false })
+    expect(g).toMatchObject({ x: 0, y: 0, k: 1.5, flip: false })
+    expect([...ws.store.getState().selection]).toEqual([g.id])
+    expect(ws.store.getState().tool).toBe(SELECT_TOOL)
+    expect(ws.doc().items).toHaveLength(1)
   })
 
-  it('every block type in the palette places a block of that type', async () => {
+  it('the block just added can be wired straight away by dragging from its output', async () => {
+    const { ws, user } = renderLab([block('scope', 'y', 200, 0)])
+    await user.click(screen.getByRole('button', { name: 'Gain' }))
+    const out = outputPort(find(ws, 'gain'))!
+    const into = inputPorts(find(ws, 'scope'))[0]
+    pointer('pointerDown', out.x, out.y)
+    pointer('pointerMove', 100, 0)
+    pointer('pointerUp', into.x, into.y)
+    expect(conns(ws)).toEqual([expect.objectContaining({ from: find(ws, 'gain').id, to: 'y', toPort: 0 })])
+  })
+
+  it('adding the same block twice does not stack the copies on one spot', async () => {
+    const { ws, user } = renderLab([])
+    await user.click(screen.getByRole('button', { name: 'Gain' }))
+    await user.click(screen.getByRole('button', { name: 'Gain' }))
+    const [a, b] = ws.doc().items as BlockItem[]
+    expect(a.x !== b.x || a.y !== b.y).toBe(true)
+  })
+
+  it('on a narrow screen the palette closes after a block is added', async () => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia
+    const { ws, user } = renderLab([])
+    await user.click(screen.getByRole('button', { name: 'Parts' }))
+    const gain = screen.getByRole('button', { name: 'Gain' })
+    expect(gain).toBeVisible()
+    await user.click(gain)
+    expect(find(ws, 'gain')).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Gain' })).toBeNull()
+  })
+
+  it('every block type in the palette adds a block of that type', async () => {
     const { ws, user } = renderLab([])
     for (const type of control.BLOCK_TYPES) {
       const name = i18n.t(`blocks.${type}`, { ns: 'control' })
       await user.click(screen.getByRole('button', { name }))
-      pointer('pointerDown', 0, 0)
-      pointer('pointerUp', 0, 0)
     }
     expect(ws.doc().items.map((it) => it.type).sort()).toEqual([...control.BLOCK_TYPES].sort())
   })
