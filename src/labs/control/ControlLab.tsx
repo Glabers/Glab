@@ -47,18 +47,13 @@ interface Props {
   ws: WorkspaceApi<ControlItem>
 }
 
-export function ControlLab({ ws }: Props) {
-  const { t, i18n } = useTranslation('control')
-  const rootRef = useRef<HTMLDivElement>(null)
-  const redrawRef = useRef<() => void>(() => {})
-  const redraw = useCallback(() => redrawRef.current(), [])
+/** Keeps line colours, block badges and the live simulation in step with the board. Renders nothing, so board
+ * edits re-render only this, not the whole workspace. */
+function EngineSync({ ws, redraw }: { ws: WorkspaceApi<ControlItem>; redraw: () => void }) {
   const doc = useWorkspace(ws, (s) => s.history.present)
   const result = resultFor(doc)
   const live = useLab((s) => s.live)
   const resetToken = useUi((s) => s.resetToken)
-  const lang = i18n.resolvedLanguage === 'en' ? 'en' : 'he'
-
-  usePortWiring(rootRef, ws, redraw)
 
   useEffect(() => {
     blockFlags.map = flagsFor(result)
@@ -97,6 +92,17 @@ export function ControlLab({ ws }: Props) {
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
   }, [live])
+  return null
+}
+
+export function ControlLab({ ws }: Props) {
+  const { t, i18n } = useTranslation('control')
+  const rootRef = useRef<HTMLDivElement>(null)
+  const redrawRef = useRef<() => void>(() => {})
+  const redraw = useCallback(() => redrawRef.current(), [])
+  const lang = i18n.resolvedLanguage === 'en' ? 'en' : 'he'
+
+  usePortWiring(rootRef, ws, redraw)
 
   const tools = useMemo<ToolDef[]>(
     () => PALETTE.map(([type, icon, group]) => ({ id: type, icon, label: t(`blocks.${type}`), group: t(`groups.${group}`) })),
@@ -115,6 +121,7 @@ export function ControlLab({ ws }: Props) {
 
   return (
     <div ref={rootRef} className="ctl-root">
+      <EngineSync ws={ws} redraw={redraw} />
       <Workspace
         ws={ws}
         title={t('title')}
