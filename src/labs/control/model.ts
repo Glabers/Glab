@@ -341,5 +341,6 @@ export function parseItems(data: unknown): ControlItem[] | null {
     const b = byId.get(c.to)
     return a && b && c.from !== c.to && outputPort(a) && c.toPort >= 0 && c.toPort < inputPorts(b).length
   })
-  return [...blocks, ...valid]
+  const lastInto = new Map(valid.map((c) => [`${c.to}:${c.toPort}`, c.id]))
+  return [...blocks, ...valid.filter((c) => lastInto.get(`${c.to}:${c.toPort}`) === c.id)]
 }

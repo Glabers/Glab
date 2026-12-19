@@ -160,4 +160,16 @@ describe('parseItems', () => {
     expect(items[0]).toMatchObject({ k: 1.5, x: 10, y: 0, flip: true })
     expect(items[1]).toMatchObject({ signs: [1, -1] })
   })
+
+  it('keeps only the last of several lines into the same input, as the editor does', () => {
+    const items = parseItems([
+      { id: 'a', type: 'gain' },
+      { id: 'b', type: 'gain' },
+      { id: 's', type: 'sum' },
+      { id: 'c1', type: 'conn', from: 'a', to: 's', toPort: 0 },
+      { id: 'c2', type: 'conn', from: 'b', to: 's', toPort: 0 },
+      { id: 'c3', type: 'conn', from: 'a', to: 's', toPort: 1 },
+    ])!
+    expect(items.filter((it) => it.type === 'conn').map((it) => it.id)).toEqual(['c2', 'c3'])
+  })
 })
