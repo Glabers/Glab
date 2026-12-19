@@ -5,6 +5,7 @@ import { CircuitLab } from '../circuit-common/CircuitLab'
 import { circuitPresets, useCircuitT } from '../circuit-common/i18n'
 import { ScopeControls, ScopePanel } from '../circuit-common/Scope'
 import { analogRuntime as rt, analogTools, analogWs as ws } from './analogLab'
+import './i18n'
 
 export default function AnalogLab() {
   const { t, lang } = useCircuitT('analog')

@@ -13,6 +13,7 @@ import { advanceLive, resetLive, updateLiveDiagram } from './live'
 import { buildPreset, type ControlItem } from './model'
 import { usePaletteAdd } from './usePaletteAdd'
 import { usePortHover } from './usePortHover'
+import './i18n'
 import './control.css'
 
 type Group = 'sources' | 'controllers' | 'processes' | 'nonlinear'

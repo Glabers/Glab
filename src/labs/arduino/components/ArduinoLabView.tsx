@@ -10,6 +10,7 @@ import { LabToolbar } from './LabToolbar'
 import { PartsPanel } from './PartsPanel'
 import { Viewport } from './Viewport'
 import '../arduino.css'
+import '../i18n'
 
 // Run/stop has its own button; Space and tool keys are left to the focused control.
 const NO_TOOLS = { toolKeys: new Map<string, string>(), hasSim: false }

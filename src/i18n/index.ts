@@ -1,16 +1,11 @@
 import i18n from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
-import { en as analogEn } from '../labs/analog/i18n/en'
-import { he as analogHe } from '../labs/analog/i18n/he'
-import { en as arduinoEn } from '../labs/arduino/i18n/en'
-import { he as arduinoHe } from '../labs/arduino/i18n/he'
-import { en as controlEn } from '../labs/control/i18n/en'
-import { he as controlHe } from '../labs/control/i18n/he'
-import { en as digitalEn } from '../labs/digital/i18n/en'
-import { he as digitalHe } from '../labs/digital/i18n/he'
-import { en as plcEn } from '../labs/plc/i18n/en'
-import { he as plcHe } from '../labs/plc/i18n/he'
+import type { he as analogHe } from '../labs/analog/i18n/he'
+import type { he as arduinoHe } from '../labs/arduino/i18n/he'
+import type { he as controlHe } from '../labs/control/i18n/he'
+import type { he as digitalHe } from '../labs/digital/i18n/he'
+import type { he as plcHe } from '../labs/plc/i18n/he'
 import { en } from './locales/en'
 import { he, type Messages } from './locales/he'
 
@@ -44,12 +39,10 @@ void i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    resources: {
-      // Each lab keeps its strings in src/labs/<lab>/i18n/ (namespace = lab id), so labs never edit the same file.
-      he: { translation: he, analog: analogHe, digital: digitalHe, control: controlHe, arduino: arduinoHe, plc: plcHe },
-      en: { translation: en, analog: analogEn, digital: digitalEn, control: controlEn, arduino: arduinoEn, plc: plcEn },
-    },
-    ns: ['translation', 'analog', 'digital', 'control', 'arduino', 'plc'],
+    // Each lab keeps its strings in src/labs/<lab>/i18n/ (namespace = lab id) and adds them with addLabStrings when
+    // its code loads, so they ship in the lab's lazy chunk rather than the entry chunk.
+    resources: { he: { translation: he }, en: { translation: en } },
+    ns: ['translation'],
     defaultNS: 'translation',
     supportedLngs: [...LANGUAGES],
     nonExplicitSupportedLngs: true,
@@ -63,6 +56,14 @@ void i18n
       caches: ['localStorage'],
     },
   })
+
+export type LabNamespace = 'analog' | 'digital' | 'control' | 'arduino' | 'plc'
+
+/** Registers a lab's he and en strings; called by the lab's i18n module, once per namespace. */
+export function addLabStrings(ns: LabNamespace, heStrings: object, enStrings: object) {
+  if (!i18n.hasResourceBundle('he', ns)) i18n.addResourceBundle('he', ns, heStrings)
+  if (!i18n.hasResourceBundle('en', ns)) i18n.addResourceBundle('en', ns, enStrings)
+}
 
 export function currentLanguage(): Language {
   const lng = i18n.resolvedLanguage

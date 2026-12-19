@@ -3,6 +3,7 @@ import { circuit } from '../../engines'
 import { CircuitLab } from '../circuit-common/CircuitLab'
 import { circuitPresets, useCircuitT } from '../circuit-common/i18n'
 import { digitalRuntime as rt, digitalTools, digitalWs as ws } from './digitalLab'
+import './i18n'
 import { LogicDockContent, LogicDockControls, type DockView } from './LogicDock'
 
 export default function DigitalLab() {
