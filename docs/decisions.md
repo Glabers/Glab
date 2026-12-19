@@ -35,6 +35,23 @@ Covers phase 1 (the four simulation engines and the shared workspace UI) and pha
 | 1.12 | Two parts with the same id (e.g. a hand-edited file) | Both work, and the engine reports the clash so the UI can warn. | Rename on load, or refuse the board. | Small. | |
 | 1.13 | 555 with its VCC pin not connected | Runs from an assumed 5V, like the original. | Stays off until VCC is wired. | One line. | |
 
+### Phase 3: Analog and digital lab screens
+
+| # | Topic | Chosen | Alternatives | Cost to change | Your call |
+|---|---|---|---|---|---|
+| 1.14 | Drawing wires and two-terminal parts | Drawn by dragging from end to end (spec A2). A plain click with a two-terminal tool places a standard-length part. This replaces workspace choice 5.12 (drag pans) for these tools. | A click does nothing, or click-click to draw. | Small. | |
+| 1.15 | Rotating a two-terminal part (R) | Turns about its middle, snapped to the grid. | Turn about its first end. | Small. | |
+| 1.16 | First screen | Both labs open on their first preset. | An empty board. | Trivial. | |
+| 1.17 | Loading a preset, a blank board or a file | Restarts the simulation and clears the scope probe and truth table. | Keep them. | Small. | |
+| 1.18 | Reset button pressed in another lab | Ignored; reset only counts while this lab is open. | Apply it here too. | Small. | |
+| 1.19 | Hover current in electron-flow mode | Keeps the conventional sign, with a note. | Flip the sign. | Trivial. | |
+| 1.20 | Circuit warnings (duplicate ids, unsolvable circuit) | Shown in the legend card. | A banner on the board (needs a workspace hook). | Medium. | |
+| 1.21 | Truth table after an edit | Stays until regenerated or a new board loads. | Clear it on every edit. | Small. | |
+| 1.22 | Digital palette keys | W, G, R, C, V. The original's L/A/S/D keys clashed with other parts, so they are left out. | Copy the original keys. | Trivial. | |
+| 1.23 | Second finger while drawing | Drops the drawing and hands both fingers to pinch-zoom. | Only cancel the drawing. | Small. | |
+| 1.24 | Readouts refresh rate | Every 120 ms. | Every frame (more screen updates). | Trivial. | |
+| 1.25 | Unnamed logic analyzer channels | Named IN1, OUT1… like the truth table. | The part type name. | Trivial. | |
+
 ## 2. Control systems
 
 | # | Topic | Chosen | Alternatives | Cost to change | Your call |
