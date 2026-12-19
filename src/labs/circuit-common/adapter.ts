@@ -16,7 +16,16 @@ export function createCircuitAdapter(labId: 'analog' | 'digital', rt: CircuitRun
     withIds: (p, id) => ({ ...p, id }),
     create: createPart,
     activate: activatePart,
-    draw: (ctx, p, info) => drawPart(ctx, p, info, rt),
+    draw: (ctx, p, info) => {
+      // Values and units read left to right; the canvas would otherwise inherit the page's RTL.
+      const dir = ctx.direction
+      ctx.direction = 'ltr'
+      try {
+        drawPart(ctx, p, info, rt)
+      } finally {
+        ctx.direction = dir
+      }
+    },
     parseItems: parseParts,
   }
 }

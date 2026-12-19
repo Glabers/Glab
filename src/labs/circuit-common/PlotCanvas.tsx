@@ -57,7 +57,7 @@ export function PlotCanvas({ rt, draw, label }: { rt: CircuitRuntime; draw: Plot
 
   return (
     <div ref={wrapRef} className="circuit-plot-canvas">
-      <canvas ref={canvasRef} role="img" aria-label={label} />
+      <canvas ref={canvasRef} role="img" aria-label={label} dir="ltr" />
     </div>
   )
 }

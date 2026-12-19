@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -252,6 +252,15 @@ describe('oscilloscope', () => {
 
     await user.click(screen.getByRole('button', { name: /Clear graph/ }))
     expect(analogRuntime.scope.length).toBe(0)
+  })
+
+  it('draws the scope and the logic analyzer left to right in Hebrew too', async () => {
+    await i18n.changeLanguage('he')
+    renderLab('/analog')
+    expect(screen.getByRole('img', { name: 'גרף מתח וזרם לאורך זמן' })).toHaveAttribute('dir', 'ltr')
+    cleanup()
+    renderLab('/digital')
+    expect(screen.getByRole('img', { name: 'דיאגרמת תזמון של האותות' })).toHaveAttribute('dir', 'ltr')
   })
 
   it('clicking a wire does not move the probe', () => {
