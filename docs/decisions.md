@@ -5,7 +5,8 @@ option, so nothing waits on this doc, but changing a choice later costs what the
 
 Fill in **Your call** with ✅ (keep), or write the option you want instead.
 
-Covers phase 1: the four simulation engines and the shared workspace UI. Later phases will add their own sections.
+Covers phase 1 (the four simulation engines and the shared workspace UI) and phase 3 (the lab screens, in a
+"Phase 3" subsection under each lab).
 
 ---
 
@@ -66,6 +67,23 @@ Covers phase 1: the four simulation engines and the shared workspace UI. Later p
 | 3.7 | IL export of a rung starting with a plain wire, or all wires | No opening `LD` (as original). | Emit a valid opening instruction. | Small. | |
 | 3.8 | No input snapshot at scan start (inputs read live mid-scan) | Kept as the original. | Real PLC behaviour: copy inputs at scan start. | Small, but changes timing. | |
 | 3.9 | Loading a damaged program file | Repaired: bad addresses become I0.0, unknown contacts become wires, unknown outputs become coils. | Reject the file. | Small. | |
+
+### Phase 3: PLC lab screen
+
+| # | Topic | Chosen | Alternatives | Cost to change | Your call |
+|---|---|---|---|---|---|
+| 3.10 | How the ladder is drawn | As HTML buttons, one per cell. | A canvas, like the other labs. | Large (rewrite the view). | |
+| 3.11 | What undo covers | Rungs plus the plant and preset, so undoing a preset brings its plant and theory text back. | Leave preset changes out of undo, as the other labs do (5.15). | Small. | |
+| 3.12 | RUN / STOP | The PLC's own button, starting in RUN, as in the original. | The shared play button. | Small. | |
+| 3.13 | Space key | Toggles RUN, except while typing in a field or when a button has focus. | Always toggles. | One line. | |
+| 3.14 | Labels drawn on the plant picture | Stay in English in both languages, as in the original. | Translate them. | About 12 strings. | |
+| 3.15 | Preset rung comments after a language switch | Kept in the language they were loaded in (they are editable program text). Names, theory and address labels do follow the switch. | Re-translate comments until the user edits them. | Medium. | |
+| 3.16 | "Clear all" | Keeps the plant and preset labels, as in the original. | Also drop the preset. | One line. | |
+| 3.17 | "OR branch" button | Adds the seal-in branch, or removes all of the rung's branches if it has any. | Separate add / remove per branch. | Small. | |
+| 3.18 | Power colours after an edit while stopped | The ladder turns grey until the next scan. | Keep the old colours (original). | One line. | |
+| 3.19 | Save file | The shared workspace format, with the plant and preset inside it. A file that needed repair says so. | — | Small. | |
+| 3.20 | A very long frame (tab in background) | Counts as 50ms, as in the original. | Catch up on the missed time. | One line. | |
+| 3.21 | Page reload | The program is lost on reload; it is kept only when switching tabs. | Save it in the browser. | Small. | |
 
 ## 4. Arduino 3D
 
