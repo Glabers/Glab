@@ -49,8 +49,12 @@ export function parse(tokens: Token[]): Program {
   return new Parser(tokens).program()
 }
 
+/** Nesting limit for expressions and statements, so deep input cannot overflow the host stack. */
+const MAX_NESTING = 200
+
 class Parser {
   private i = 0
+  private depth = 0
   private readonly toks: Token[]
 
   constructor(toks: Token[]) {
@@ -198,6 +202,10 @@ class Parser {
   }
 
   private initList(): Expr {
+    return this.nest(() => this.initListInner())
+  }
+
+  private initListInner(): Expr {
     const open = this.expect('{')
     const items: Expr[] = []
     if (!this.is('}')) {
@@ -228,6 +236,10 @@ class Parser {
   }
 
   private statement(): Stmt {
+    return this.nest(() => this.statementInner())
+  }
+
+  private statementInner(): Stmt {
     const t = this.t
     const pos = { line: t.line, col: t.col }
     this.checkUnsupported()
@@ -380,7 +392,20 @@ class Parser {
     return l
   }
 
+  private nest<R>(f: () => R): R {
+    if (++this.depth > MAX_NESTING) this.err(`code is nested too deeply (more than ${MAX_NESTING} levels)`)
+    try {
+      return f()
+    } finally {
+      this.depth--
+    }
+  }
+
   private unary(): Expr {
+    return this.nest(() => this.unaryInner())
+  }
+
+  private unaryInner(): Expr {
     const t = this.t
     const pos = { line: t.line, col: t.col }
     if (t.k === 'punct') {

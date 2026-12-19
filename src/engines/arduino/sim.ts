@@ -18,6 +18,8 @@ export interface SimOptions {
    * more, simulated time falls behind and advance() reports `lagging`.
    */
   maxStatementsPerAdvance?: number
+  /** Most simulated time one advance() may cover; a longer request is cut and reported as `lagging`. */
+  maxCatchUpMs?: number
 }
 
 export interface SimSnapshot extends BoardSnapshot {
@@ -32,7 +34,7 @@ export interface SimSnapshot extends BoardSnapshot {
 
 export interface AdvanceResult {
   status: SimStatus
-  /** The statement budget ran out before the requested time was reached. */
+  /** Less simulated time passed than requested (statement budget or catch-up cap reached). */
   lagging: boolean
 }
 
@@ -40,6 +42,15 @@ export interface AdvanceResult {
  * The Arduino lab engine: a circuit, a sketch and a clock the host drives. Nothing runs on its own;
  * time passes only in advance(), so the host can pause, slow down or fast-forward the simulation.
  */
+function runtimeError(err: unknown, line: number): SketchError {
+  if (err instanceof SketchRuntimeError) return { kind: 'runtime', message: err.message, line: err.line }
+  if (err instanceof RangeError && /call stack/i.test(err.message)) {
+    return { kind: 'runtime', message: 'stack overflow: calls nested too deeply', line }
+  }
+  const message = err instanceof Error ? err.message : String(err)
+  return { kind: 'runtime', message: `internal error: ${message}`, line }
+}
+
 export class ArduinoSim {
   private readonly board: Board
   private program: CheckedProgram | null = null
@@ -53,12 +64,14 @@ export class ArduinoSim {
   private readonly seed: number
   private readonly maxDepth: number
   private readonly maxOps: number
+  private readonly maxCatchUpMs: number
 
   constructor(opts: SimOptions = {}) {
     this.costs = { ...DEFAULT_COSTS, ...opts.costs }
     this.seed = opts.seed ?? 1
     this.maxDepth = opts.maxCallDepth ?? 128
-    this.maxOps = opts.maxStatementsPerAdvance ?? 500_000
+    this.maxOps = opts.maxStatementsPerAdvance ?? 100_000
+    this.maxCatchUpMs = opts.maxCatchUpMs ?? 250
     this.board = new Board()
   }
 
@@ -129,9 +142,9 @@ export class ArduinoSim {
     this.board.resetMcu(this.nowUs)
   }
 
-  /** The on-board reset button: restarts the sketch from setup() if it is running. */
+  /** The on-board reset button: restarts the sketch from setup() if it was running or stopped on a runtime error. */
   reset() {
-    if (this.wantRun) this.boot()
+    if (this.wantRun || this.error?.kind === 'runtime') this.start()
     else this.board.resetMcu(this.nowUs)
   }
 
@@ -166,17 +179,23 @@ export class ArduinoSim {
 
   /** Advances simulated time by `ms`, running the sketch for that long. */
   advance(ms: number): AdvanceResult {
-    const target = this.nowUs + Math.max(0, ms) * 1000
+    let span = typeof ms === 'number' && Number.isFinite(ms) && ms > 0 ? ms : 0
     let lagging = false
+    if (span > this.maxCatchUpMs) {
+      span = this.maxCatchUpMs
+      lagging = true
+    }
+    const target = this.nowUs + span * 1000
     const it = this.interp
     if (it) {
       try {
-        lagging = it.run(target, this.maxOps) === 'budget'
-        this.nowUs = lagging ? it.now : Math.max(target, it.now)
+        const budget = it.run(target, this.maxOps) === 'budget'
+        lagging ||= budget
+        this.nowUs = budget ? it.now : Math.max(target, it.now)
       } catch (err) {
-        if (!(err instanceof SketchRuntimeError)) throw err
+        // Any failure inside the sketch run stops the sketch; nothing is thrown to the host.
         this.nowUs = Math.max(this.nowUs, it.now)
-        this.error = { kind: 'runtime', message: err.message, line: err.line }
+        this.error = runtimeError(err, it.line)
         this.wantRun = false
         this.interp = null
         this.board.resetMcu(this.nowUs)

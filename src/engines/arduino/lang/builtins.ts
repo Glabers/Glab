@@ -61,6 +61,8 @@ export const FUNCTIONS: Record<string, BuiltinSig> = {
   random: num(1, 2, fixed(T.int32)),
   randomSeed: num(1, 1, fixed(T.void)),
   String: { min: 0, max: 2, ret: fixed(T.string) },
+  /** F("...") keeps a literal in flash on a real board; here it is just the string. */
+  F: { min: 1, max: 1, ret: fixed(T.string) },
 }
 
 export const SERIAL_METHODS: Record<string, BuiltinSig> = {

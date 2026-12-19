@@ -1,5 +1,5 @@
 import type { Declarator, Expr, FuncDecl, Stmt } from './ast'
-import type { CheckedProgram } from './checker'
+import { UNO_RAM_BYTES, type CheckedProgram } from './checker'
 import type { CostModel, Hardware } from './hardware'
 import { binaryOp, makeRandom, SketchRuntimeError, stringCompare } from './ops'
 import { charArrayText, formatValue, utf8Encode } from './print'
@@ -37,6 +37,8 @@ interface LRef {
 }
 
 const MAX_SERVOS = 12
+/** Longest String a sketch may build: about half the Uno's RAM (the real heap is smaller still). */
+export const MAX_STRING_CHARS = 1024
 const INVALID_SERVO = 255
 
 export interface InterpreterOptions {
@@ -57,6 +59,10 @@ export class Interpreter {
   private readonly globals: unknown[]
   private readonly gen: Gen<void>
   private depth = 0
+  /** Bytes of AVR stack in use by the current call chain. */
+  private stackBytes = 0
+  /** Source line of the statement being run, for errors that do not carry one. */
+  line = 1
   private retVal: unknown = undefined
   private nextServo = 0
   private readonly rng
@@ -113,6 +119,7 @@ export class Interpreter {
     yield* this.callUser(this.prog.setup, [])
     while (true) {
       yield* this.callUser(this.prog.loop, [])
+      this.ops++
       this.now += this.c.loopUs
       if (this.shouldYield()) yield
     }
@@ -131,6 +138,7 @@ export class Interpreter {
   /** Runs a statement that cannot pause (no loop, no user call, no blocking built-in). */
   private execSync(s: Stmt, f: Frame): number {
     this.ops++
+    this.line = s.line
     switch (s.k) {
       case 'block':
         for (const c of s.body) {
@@ -181,6 +189,7 @@ export class Interpreter {
 
   private *exec(s: Stmt, f: Frame): Gen<number> {
     this.ops++
+    this.line = s.line
     switch (s.k) {
       case 'block':
         return yield* this.execBlock(s.body, f)
@@ -317,15 +326,19 @@ export class Interpreter {
   // ----- calls -----
 
   private *callUser(fn: FuncDecl, args: unknown[]): Gen<unknown> {
-    if (++this.depth > this.maxDepth) {
+    const bytes = fn.frameBytes ?? 2
+    if (++this.depth > this.maxDepth || this.prog.globalBytes + this.stackBytes + bytes > UNO_RAM_BYTES) {
       throw new SketchRuntimeError(`stack overflow: '${fn.name}' called too deeply (the Uno has only 2 KB of RAM)`, fn.line)
     }
+    this.stackBytes += bytes
+    this.ops++
     this.now += this.c.callUs
     if (this.shouldYield()) yield
     const frame: Frame = { s: new Array(fn.frameSize ?? 0).fill(0), ret: fn.ret }
     for (let i = 0; i < args.length; i++) frame.s[i] = args[i]
     const r = yield* this.execBlock(fn.body!.body, frame)
     this.depth--
+    this.stackBytes -= bytes
     if (r === RETURN && this.retVal !== undefined) {
       const v = this.retVal
       this.retVal = undefined
@@ -497,7 +510,7 @@ export class Interpreter {
   private applyOp(op: string, opType: Type, lt: Type, rt: Type, l: unknown, r: unknown, line: number): unknown {
     const p = primAt(opType)
     if (p === 'string') {
-      if (op === '+') return this.toText(l, lt) + this.toText(r, rt)
+      if (op === '+') return this.checkString(this.toText(l, lt) + this.toText(r, rt))
       return stringCompare(op, l as string, r as string)
     }
     const rp = op === '<<' || op === '>>' ? promote(rt) : p
@@ -529,6 +542,13 @@ export class Interpreter {
     return arr[i]
   }
 
+  private checkString(s: string): string {
+    if (s.length > MAX_STRING_CHARS) {
+      throw new SketchRuntimeError(`out of memory: a String grew past ${MAX_STRING_CHARS} characters (the Uno has 2 KB of RAM)`, this.line)
+    }
+    return s
+  }
+
   private toText(v: unknown, t: Type): string {
     if (t.k === 'prim' && t.p === 'string') return v as string
     if (t.k === 'array') return charArrayText(v as number[])
@@ -537,7 +557,7 @@ export class Interpreter {
 
   private convertTo(v: unknown, from: Type, to: Type): unknown {
     if (to.k !== 'prim') return v
-    if (to.p === 'string') return this.toText(v, from)
+    if (to.p === 'string') return this.checkString(this.toText(v, from))
     if (to.p === 'void') return v
     return conv(v as number, to.p)
   }
@@ -669,6 +689,8 @@ export class Interpreter {
       case 'randomSeed':
         if (n[0] !== 0) this.rng.seed(conv(n[0], 'uint32'))
         return 0
+      case 'F':
+        return a[0]
       case 'String': {
         const args = (e as Expr & { k: 'call' }).args
         if (a.length === 0) return ''

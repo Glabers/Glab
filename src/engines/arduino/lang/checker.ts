@@ -20,6 +20,10 @@ import {
   type Type,
 } from './types'
 
+/** The ATmega328P has 2 KB of SRAM for globals, stack and heap. */
+export const UNO_RAM_BYTES = 2048
+const RETURN_ADDRESS_BYTES = 2
+
 type Sym =
   | { kind: 'var'; type: Type; ref: VarRef; isConst: boolean; constValue?: number }
   | { kind: 'func'; f: FuncDecl }
@@ -29,6 +33,8 @@ export interface CheckedProgram {
   /** Top-level declarations, run in order before setup(). */
   globals: (Stmt & { k: 'decl' })[]
   globalCount: number
+  /** RAM taken by globals and static locals. */
+  globalBytes: number
   setup: FuncDecl
   loop: FuncDecl
 }
@@ -39,6 +45,7 @@ interface FnCtx {
   maxSlot: number
   loops: number
   switches: number
+  bytes: number
 }
 
 export function check(program: Program): CheckedProgram {
@@ -49,6 +56,7 @@ class Checker {
   private readonly globalsScope = new Map<string, Sym>()
   private scopes: Map<string, Sym>[] = []
   private globalCount = 0
+  private globalBytes = 0
   private ctx: FnCtx | null = null
   private readonly defined = new Map<string, FuncDecl>()
   private readonly declared = new Map<string, FuncDecl>()
@@ -95,7 +103,8 @@ class Checker {
     if (!setup) this.err("undefined reference to 'setup()': every sketch needs void setup()", last)
     if (!loop) this.err("undefined reference to 'loop()': every sketch needs void loop()", last)
     if (setup.params.length || loop.params.length) this.err('setup() and loop() take no parameters', setup)
-    return { globals, globalCount: this.globalCount, setup, loop }
+    for (const f of [setup, loop]) if (!isVoid(f.ret)) this.err(`'${f.name}()' must be declared 'void ${f.name}()'`, f)
+    return { globals, globalCount: this.globalCount, globalBytes: this.globalBytes, setup, loop }
   }
 
   // ----- declarations -----
@@ -124,11 +133,12 @@ class Checker {
   }
 
   private func(f: FuncDecl) {
-    this.ctx = { fn: f, nextSlot: 0, maxSlot: 0, loops: 0, switches: 0 }
+    this.ctx = { fn: f, nextSlot: 0, maxSlot: 0, loops: 0, switches: 0, bytes: RETURN_ADDRESS_BYTES }
     const scope = new Map<string, Sym>()
     for (const p of f.params) {
       if (scope.has(p.name)) this.err(`redefinition of parameter '${p.name}'`, p)
       scope.set(p.name, { kind: 'var', type: p.type!, ref: { kind: 'local', slot: this.ctx.nextSlot++ }, isConst: false })
+      this.ctx.bytes += sizeOf(p.type!)
     }
     this.ctx.maxSlot = this.ctx.nextSlot
     this.scopes.push(scope)
@@ -136,6 +146,7 @@ class Checker {
     markSus(f.body!)
     this.scopes.pop()
     f.frameSize = this.ctx.maxSlot
+    f.frameBytes = this.ctx.bytes
     this.ctx = null
   }
 
@@ -160,10 +171,15 @@ class Checker {
       if (global || s.isStatic) {
         ref = { kind: 'global', slot: this.globalCount++ }
         if (!global) d.staticFlag = this.globalCount++
+        this.globalBytes += sizeOf(type)
+        if (this.globalBytes > UNO_RAM_BYTES) {
+          this.err(`global variables use ${this.globalBytes} bytes, more than the Uno's ${UNO_RAM_BYTES} bytes of RAM`, d)
+        }
       } else {
         const ctx = this.ctx!
         ref = { kind: 'local', slot: ctx.nextSlot++ }
         ctx.maxSlot = Math.max(ctx.maxSlot, ctx.nextSlot)
+        ctx.bytes += sizeOf(type)
       }
       d.ref = ref
       let constValue: number | undefined
@@ -181,6 +197,9 @@ class Checker {
       const dim = d.dims[i]
       if (dim === null && i === 0 && d.init) t = arrayOf(t, inferredLength(d.init, d, (m, at) => this.err(m, at)))
       else t = arrayOf(t, this.arraySize(dim, d))
+    }
+    if (t.k === 'array' && sizeOf(t) > UNO_RAM_BYTES) {
+      this.err(`array '${d.name}' needs ${sizeOf(t)} bytes, more than the Uno's ${UNO_RAM_BYTES} bytes of RAM`, d)
     }
     d.type = t
   }
@@ -569,6 +588,7 @@ class Checker {
     if (!sig) this.err(`'${e.name}' was not declared in this scope`, e)
     e.builtin = e.name
     const types = this.args(e.args, sig, e.name, e)
+    if (e.name === 'F' && e.args[0].k !== 'str') this.err('F() takes a string literal', e)
     if (e.name === 'String') {
       if (types[0] && !isNumeric(types[0]) && !isString(types[0]) && !isCharArray(types[0])) {
         this.err(`cannot convert '${typeName(types[0])}' to String`, e.args[0])

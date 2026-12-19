@@ -23,6 +23,8 @@ export function compileSketch(source: string): CompileResult {
     if (err instanceof CompileError) {
       return { ok: false, error: { kind: 'compile', message: err.message, line: err.line, column: err.column } }
     }
-    throw err
+    // Never let a compiler bug or an exhausted host stack escape to the caller.
+    const message = err instanceof Error ? err.message : String(err)
+    return { ok: false, error: { kind: 'compile', message: `internal compiler error: ${message}`, line: 1 } }
   }
 }

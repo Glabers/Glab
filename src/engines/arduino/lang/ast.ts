@@ -83,6 +83,8 @@ export interface FuncDecl extends Pos {
   body?: Stmt & { k: 'block' }
   /** Number of local slots a call frame needs. */
   frameSize?: number
+  /** RAM a call frame takes on the AVR stack: parameters and locals (an over-estimate) plus the return address. */
+  frameBytes?: number
 }
 
 export type TopLevel = { k: 'func'; f: FuncDecl } | { k: 'globals'; d: Stmt & { k: 'decl' } }

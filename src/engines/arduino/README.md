@@ -6,13 +6,14 @@ No UI, no three.js. Nothing runs by itself: simulated time passes only when the 
 ## Public API (`index.ts`)
 
 ```ts
-const sim = new ArduinoSim({ seed?, costs?, maxCallDepth?, maxStatementsPerAdvance? })
-sim.setCircuit({ parts: PartSpec[], wires: WireSpec[] })   // any time, also while running
+const sim = new ArduinoSim({ seed?, costs?, maxCallDepth?, maxStatementsPerAdvance?, maxCatchUpMs? })
+sim.setCircuit({ parts: PartSpec[], wires: WireSpec[] })   // any time; untrusted data is normalised
 sim.loadSketch(code)  // { ok: true } | { ok: false, error: { kind: 'compile', message, line, column } }
 sim.start()           // runs from reset; false if nothing compiled
 sim.stop()            // MCU held in reset: pins INPUT, outputs dark
 sim.reset()           // on-board reset button: setup() again
-sim.advance(ms)       // { status, lagging }; call per frame with dt * speed
+sim.advance(ms)       // { status, lagging }; call per frame with dt * speed. NaN/Infinity/negative = 0;
+                      // at most 250 ms (maxCatchUpMs) and 100k statements (maxStatementsPerAdvance) per call
 sim.setButton(id, pressed); sim.setPot(id, 0..1023); sim.setDistance(id, cm)
 sim.clearSerial()
 sim.getState()        // SimSnapshot
@@ -30,7 +31,10 @@ names and theory, circuit, sketch).
 
 Diagnostics (`kind`): `led-overcurrent` (LED above 30 mA: missing resistor), `pin-overcurrent` (above
 40 mA), `short` (supply above 500 mA: board loses power until the circuit changes), `hole-conflict` (two leads
-in one hole), `invalid-ref`, `invalid-placement`, `serial-not-begun`. `message` is English for logs; the UI
+in one hole), `invalid-ref` (unknown pin or malformed wire, dropped), `invalid-placement` (bad column/row,
+replaced by a fallback), `invalid-part` (unknown type or missing id, dropped), `duplicate-id` (later part
+dropped), `invalid-value` (bad `ohms`/`potValue`/`distanceCm`, default used), `serial-not-begun`.
+`setPot`/`setDistance` ignore non-finite values; `setButton` treats anything but `true` as released. `message` is English for logs; the UI
 translates by `kind`.
 
 ## C++ subset
@@ -50,7 +54,7 @@ translates by `kind`.
 - Built-ins: `pinMode`, `digitalWrite/Read`, `analogWrite/Read` (A0-A5 = 14-19, `analogRead(0..5)` too),
   `delay`, `delayMicroseconds`, `millis`, `micros`, `tone` (2/3 args), `noTone`, `pulseIn` (2/3 args),
   `map` (long maths), `constrain`, `min`, `max`, `abs`, `sq`, `pow`, `sqrt`, `sin/cos/tan/asin/acos/atan/atan2`,
-  `exp/log/log10`, `fabs/floor/ceil/round`, `random`, `randomSeed`; `Serial.begin/end/print/println/write/
+  `exp/log/log10`, `fabs/floor/ceil/round`, `random`, `randomSeed`, `F("...")` (returns the string); `Serial.begin/end/print/println/write/
   flush/available/read/peek` (print formats: `DEC/HEX/OCT/BIN`, float digits); `Servo.attach/detach/write/
   writeMicroseconds/read/readMicroseconds/attached`. Constants `HIGH LOW INPUT OUTPUT INPUT_PULLUP
   LED_BUILTIN A0-A5 PI HALF_PI TWO_PI DEG_TO_RAD RAD_TO_DEG true false`.
@@ -58,7 +62,19 @@ translates by `kind`.
   overloading, default arguments, `goto`, `long long`, Serial input.
 
 Runtime errors stop the sketch with the line: division by zero, array index out of bounds, invalid pin,
-stack overflow, `map` with equal input bounds.
+stack overflow, `map` with equal input bounds, a String longer than 1024 characters (out of memory). Any
+other exception inside a run also becomes a runtime error (`internal error: ...`) and stops the sketch;
+nothing is thrown to the host. Compiler failures, including nesting deeper than 200 levels, come back as
+compile errors.
+
+Memory budget (Uno: 2048 bytes SRAM): one array or all globals together above 2048 bytes is a compile error;
+the call stack (globals + each active frame's parameters and locals + 2-byte return address) above 2048
+bytes is a runtime stack overflow. Strings are capped per value at 1024 characters, not by a shared heap.
+
+Known differences from the real board:
+- `+` on string literals concatenates (`"A0=" + 5` gives `"A0=5"`). In real C++ that is pointer arithmetic
+  (or a compile error for two literals); it works only when one side is a `String`.
+- `setup()`/`loop()` must be `void` (as the Arduino IDE requires).
 
 ## How it runs
 
@@ -91,6 +107,11 @@ the given pin's actual level. Servo: 544-2400 us -> 0-180°, moves at 600°/s, n
 | Statement costs are estimates (table above), not measured on an Uno | Calibrate against hardware | Constants in `DEFAULT_COSTS` |
 | `pulseIn` decides its result when called; live-control changes during its wait are not seen | Re-evaluate on each `advance()` | Medium |
 | Servo SIG / HC-SR04 TRIG must be on the same net as the Arduino pin (wire), not through a resistor | Read them from the solve | Medium |
+| Work per `advance()` is capped by a statement count (100k), not wall-clock time, so runs stay deterministic | A wall-clock budget (e.g. 8 ms) | Small: check `Date.now()` in `Interpreter.shouldYield` |
+| One `advance()` covers at most 250 ms of simulated time; the rest is dropped and `lagging` set | Larger cap, or carry the debt to later calls | One option (`maxCatchUpMs`) |
+| Memory: 2 KB for arrays, globals and the stack; Strings capped at 1024 characters each | Track a shared String heap; or a larger, documented budget | Medium for a shared heap; one constant for the cap |
+| Bad circuit data falls back (column 1, default row, 220 Ω, pot 512, 45 cm) or is dropped, always with a diagnostic | Reject the whole circuit | Small: `normalize.ts` |
+| `reset()` reboots after a runtime error; after `stop()` the board stays held in reset | Reset always starts the sketch | One line in `ArduinoSim.reset` |
 | Buzzer sounds on a tone swing or a steady DC above 2.5 V (prototype behaviour: active + passive) | Passive only (needs tone) | Small |
 
 ## Performance (measured)
