@@ -1,5 +1,6 @@
-import { plc } from '../../engines'
+import * as plc from '../../engines/plc'
 import i18n, { currentLanguage } from '../../i18n'
+import './i18n'
 import { LABS } from '../../app/labs'
 import { parseSaveFile, setPendingLoad, showToast, type SaveFile } from '../../workspace'
 import { buildPlcFile, readPlcItems } from './fileio'

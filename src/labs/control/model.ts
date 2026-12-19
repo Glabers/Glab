@@ -1,4 +1,4 @@
-import { control } from '../../engines'
+import * as control from '../../engines/control'
 import type { Point, Rect } from '../../workspace'
 
 type ControlBlock = control.ControlBlock

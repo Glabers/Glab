@@ -243,3 +243,62 @@ describe('clipboard', () => {
     expect(item(ws, 'link_1')).toBeDefined()
   })
 })
+
+describe('editing several items as one step', () => {
+  it('editItems records one undo step and keeps the chosen preset', () => {
+    const ws = setup()
+    ws.setPreset('pair')
+    const next = ws.doc().items.map((it) => (it.type === 'block' ? demoAdapter.translate(it, 20, 0) : it))
+    expect(ws.editItems(next)).toBe(true)
+    expect(block(ws, 'block_1').x).toBe(-100)
+    expect(block(ws, 'block_2').x).toBe(140)
+    expect(ws.store.getState().presetId).toBe('pair')
+    expect(ws.store.getState().history.past).toHaveLength(1)
+    ws.undo()
+    expect(block(ws, 'block_1').x).toBe(-120)
+    expect(block(ws, 'block_2').x).toBe(120)
+  })
+
+  it('editItems is refused mid-drag and adds nothing when nothing changed', () => {
+    const ws = setup()
+    expect(ws.editItems([...ws.doc().items])).toBe(false)
+    ws.beginTransient()
+    expect(ws.editItems([])).toBe(false)
+    ws.endTransient(false)
+    expect(ws.doc().items).toHaveLength(5)
+    expect(ws.store.getState().history.past).toHaveLength(0)
+  })
+})
+
+describe('board replaced event', () => {
+  it('fires once with the new items when the whole board is replaced', () => {
+    const ws = setup()
+    const seen: number[] = []
+    ws.onBoardReplaced((items) => seen.push(items.length))
+    ws.setItems([])
+    expect(seen).toEqual([0])
+  })
+
+  it('does not fire for ordinary edits, undo, refused or unchanged replaces', () => {
+    const ws = setup()
+    let calls = 0
+    ws.onBoardReplaced(() => calls++)
+    ws.updateItem('block_1', (it) => demoAdapter.translate(it, 20, 0))
+    ws.editItems(ws.doc().items.slice(1))
+    ws.undo()
+    ws.setItems(ws.doc().items)
+    ws.beginTransient()
+    ws.setItems([])
+    ws.endTransient(false)
+    expect(calls).toBe(0)
+  })
+
+  it('stops after unsubscribing', () => {
+    const ws = setup()
+    let calls = 0
+    const off = ws.onBoardReplaced(() => calls++)
+    off()
+    ws.setItems([])
+    expect(calls).toBe(0)
+  })
+})

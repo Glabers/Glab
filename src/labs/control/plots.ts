@@ -1,4 +1,4 @@
-import type { control } from '../../engines'
+import type * as control from '../../engines/control'
 
 const BG = '#070c17'
 const GRID = '#141f33'

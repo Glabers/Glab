@@ -1,4 +1,4 @@
-import { circuit } from '../../engines'
+import * as circuit from '../../engines/circuit'
 import { formatEng, type DrawInfo } from '../../workspace'
 import { isTwoTerminal, type Part } from './geometry'
 import type { CircuitRuntime } from './runtime'

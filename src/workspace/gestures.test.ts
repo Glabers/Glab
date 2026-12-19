@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { demoAdapter, demoBoard, type DemoBlock, type DemoNode } from './demo/demoAdapter'
+import { demoAdapter, demoBoard, type DemoBlock, type DemoItem, type DemoNode } from './demo/demoAdapter'
 import { GestureController, TOUCH_BOX_HOLD_MS, type PointerInput } from './gestures'
 import { createWorkspace } from './store'
 
@@ -210,5 +210,104 @@ describe('touch', () => {
     // The remaining two fingers carry on pinching.
     g.move(touch(0, -450, 3))
     expect(ws.store.getState().camera.zoom).toBeGreaterThan(1.5)
+  })
+})
+
+describe("a lab's own press gesture", () => {
+  type Log = (string | number)[][]
+  /** The demo adapter with a press hook that claims presses on the left half of the board while `claim` is true. */
+  function setupPress(claim = true) {
+    const log: Log = []
+    const ws = createWorkspace<DemoItem>(
+      {
+        ...demoAdapter,
+        press: (ctx) => {
+          log.push(['press', ctx.world.x, ctx.world.y, ctx.tool, ctx.pointerType, ctx.zoom])
+          if (!claim || ctx.world.x >= 0) return null
+          ctx.redraw()
+          return {
+            move: (p) => log.push(['move', p.x, p.y]),
+            up: (p) => log.push(['up', p.x, p.y]),
+            cancel: () => log.push(['cancel']),
+          }
+        },
+      },
+      { initialItems: demoBoard() },
+    )
+    ws.setView(VIEW)
+    const redraws: number[] = []
+    const g = new GestureController(ws, { now: () => clock, redraw: () => redraws.push(1) })
+    return { ws, g, log, redraws }
+  }
+  const touch = (x: number, y: number, id = 1) => ptr(x, y, { id, pointerType: 'touch' })
+
+  it('a claimed press gets the moves and the release in world units; the workspace neither moves, selects nor pans', () => {
+    const { ws, g, log, redraws } = setupPress()
+    const cam = ws.store.getState().camera
+    g.down(ptr(-120, 0)) // on block_1: would start a move without the hook
+    g.move(ptr(-100, 10))
+    g.up(ptr(-90, 20))
+    expect(log).toEqual([
+      ['press', -120, 0, 'select', 'mouse', 1],
+      ['move', -100, 10],
+      ['up', -90, 20],
+    ])
+    expect(redraws).toHaveLength(1)
+    expect(ws.store.getState().camera).toEqual(cam)
+    expect(ws.store.getState().selection.size).toBe(0)
+    expect(ws.store.getState().history.past).toHaveLength(0)
+  })
+
+  it('a press the lab declines goes on to the workspace as before', () => {
+    const { ws, g, log } = setupPress(false)
+    g.down(ptr(-120, 0))
+    g.move(ptr(-87, 8))
+    g.up(ptr(-87, 8))
+    expect(log).toHaveLength(1)
+    expect(blockAt(ws, 'block_1')).toMatchObject({ x: -80 })
+  })
+
+  it('is offered the placement tool, and a claimed press with a tool picked places nothing', () => {
+    const { ws, g, log } = setupPress()
+    ws.setTool('node')
+    g.down(ptr(-150, 150))
+    g.up(ptr(-150, 150))
+    expect(log[0][3]).toBe('node')
+    expect(ws.doc().items).toHaveLength(demoBoard().length)
+  })
+
+  it('only the primary button is offered; right drag still pans', () => {
+    const { ws, g, log } = setupPress()
+    g.down(ptr(-150, 150, { button: 2 }))
+    g.move(ptr(-100, 150, { button: 2 }))
+    expect(log).toEqual([])
+    expect(ws.store.getState().camera.x).toBe(-50)
+  })
+
+  it('a second finger cancels the lab gesture and both fingers pinch-zoom', () => {
+    const { ws, g, log } = setupPress()
+    g.down(touch(-50, 150, 1))
+    g.move(touch(-40, 150, 1))
+    g.down(touch(50, 150, 2))
+    expect(log.map((l) => l[0])).toEqual(['press', 'move', 'cancel'])
+    g.move(touch(-140, 150, 1))
+    g.move(touch(140, 150, 2))
+    expect(ws.store.getState().camera.zoom).toBeGreaterThan(2)
+    g.up(touch(-140, 150, 1))
+    g.up(touch(140, 150, 2))
+    expect(log.map((l) => l[0])).toEqual(['press', 'move', 'cancel'])
+  })
+
+  it('Escape (cancelGesture), a lost pointer and window blur each cancel it once, with no release afterwards', () => {
+    for (const end of ['abort', 'cancel', 'reset'] as const) {
+      const { g, log } = setupPress()
+      g.down(ptr(-150, 150))
+      if (end === 'abort') g.abort()
+      else if (end === 'cancel') g.cancel(ptr(-150, 150))
+      else g.reset()
+      g.move(ptr(-100, 150))
+      g.up(ptr(-100, 150))
+      expect(log.map((l) => l[0])).toEqual(['press', 'cancel'])
+    }
   })
 })

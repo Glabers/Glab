@@ -75,6 +75,7 @@ export const en: Messages = {
   plantTitlePreset: 'Live plant: {{name}}',
   autoSensors: 'Automatic simulated sensors (tank / conveyor)',
   plantCanvas: 'Plant simulation',
+  plantRegion: 'Plant view',
   ilTitle: 'IL code (Instruction List — IEC 61131-3)',
   ilIntro: 'Translated automatically from the current ladder diagram:',
   ilCopy: 'Copy code',

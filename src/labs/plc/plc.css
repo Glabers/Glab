@@ -3,11 +3,6 @@
   inline-size: 270px;
 }
 
-/* Contains the phone toolbar's absolutely positioned hidden labels, which otherwise widen the page. */
-.plc .ws-toolbar {
-  position: relative;
-}
-
 .plc-badge {
   padding: 3px 8px;
   border: 1px solid var(--amber);

@@ -22,6 +22,7 @@ interface Props<I extends WorkspaceItem> {
   animate: boolean
   onFirstLayout: () => void
   legend?: ReactNode
+  warnings?: ReactNode
   hoverReadout?: (item: I) => ReactNode
   /** Calls back with a function that forces one redraw, for labs whose drawing depends on outside state. */
   onRedrawReady?: (redraw: () => void) => void
@@ -61,6 +62,7 @@ export function CanvasView<I extends WorkspaceItem>({
   animate,
   onFirstLayout,
   legend,
+  warnings,
   hoverReadout,
   onRedrawReady,
 }: Props<I>) {
@@ -88,7 +90,12 @@ export function CanvasView<I extends WorkspaceItem>({
     let laidOut = false
     let raf = 0
 
-    const controller = new GestureController(ws, { now: () => performance.now() })
+    const controller = new GestureController(ws, {
+      now: () => performance.now(),
+      redraw: () => {
+        dirty = true
+      },
+    })
     const info: DrawInfo<I> = {
       zoom: 1,
       selected: false,
@@ -257,7 +264,12 @@ export function CanvasView<I extends WorkspaceItem>({
   return (
     <div ref={containerRef} className="ws-canvas-wrap">
       <canvas ref={canvasRef} className="ws-canvas" tabIndex={0} aria-label={t('workspace.canvas')} />
-      {legend && <div className="ws-legend">{legend}</div>}
+      {(legend || warnings) && (
+        <div className="ws-overlay">
+          {legend && <div className="ws-legend">{legend}</div>}
+          {warnings && <div className="ws-warnings">{warnings}</div>}
+        </div>
+      )}
       {hovered && hoverReadout && <div className="ws-hud">{hoverReadout(hovered)}</div>}
     </div>
   )

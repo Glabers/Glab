@@ -16,8 +16,9 @@
   min-block-size: 0;
 }
 
-/* Toolbar */
+/* Toolbar. Positioned so the phone labels (absolute, visually hidden) stay inside its scroll box. */
 .ws-toolbar {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -302,11 +303,39 @@
   outline-offset: -2px;
 }
 
-.ws-legend {
+/* Legend and lab warnings, stacked at the board's top start corner. */
+.ws-overlay {
   position: absolute;
   inset-block-start: 8px;
   inset-inline-start: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   max-inline-size: calc(100% - 16px);
+  pointer-events: none;
+}
+
+.ws-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-inline-size: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--rose);
+  border-radius: var(--radius);
+  background: rgb(15 23 42 / 92%);
+  color: #fda4af;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ws-warnings:empty {
+  display: none;
+}
+
+.ws-legend {
+  max-inline-size: 100%;
   padding: 4px 10px;
   border: 1px solid var(--border-bright);
   border-radius: 99px;
@@ -374,21 +403,24 @@
   background: var(--cyan);
 }
 
+/* Rows wrap on narrow screens; the header then grows and the body shrinks. */
 .ws-dock-head {
   display: flex;
   flex-shrink: 0;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px 8px;
   min-block-size: 37px;
+  padding-block: 3px;
   padding-inline: 10px;
-  overflow-x: auto;
   background: #0c1322;
   border-block-end: 1px solid var(--border);
 }
 
 .ws-dock-head .ws-row {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  min-inline-size: 0;
 }
 
 .ws-dock-head .ws-btn {

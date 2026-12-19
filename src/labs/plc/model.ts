@@ -1,5 +1,5 @@
 import { createStore } from 'zustand/vanilla'
-import { plc } from '../../engines'
+import * as plc from '../../engines/plc'
 import { currentLanguage } from '../../i18n'
 import { createWorkspace, type Doc, type LabAdapter } from '../../workspace'
 import { deepEqual } from './deepEqual'

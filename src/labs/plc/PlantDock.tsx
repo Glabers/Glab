@@ -53,6 +53,7 @@ export function PlantDock() {
   return (
     <BottomDock
       title={<>🏭 {preset ? t('plantTitlePreset', { name: preset.name[lang] }) : t('plantTitle')}</>}
+      label={t('plantRegion')}
       controls={
         <label className="plc-auto">
           <input type="checkbox" checked={autoSensors} onChange={(e) => setAutoSensors(e.currentTarget.checked)} />

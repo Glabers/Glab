@@ -15,16 +15,19 @@ function useWindowSize() {
 
 interface Props {
   title: ReactNode
+  /** Accessible name of the dock region, already translated. Default: "Graph panel". */
+  label?: string
   controls?: ReactNode
   children?: ReactNode
 }
 
-export function BottomDock({ title, controls, children }: Props) {
+export function BottomDock({ title, label, controls, children }: Props) {
   const { t } = useTranslation()
   const collapsed = useUi((s) => s.dockCollapsed)
   const mode = useUi((s) => s.dockMode)
   const customPx = useUi((s) => s.dockCustomPx)
   const win = useWindowSize()
+  const sectionRef = useRef<HTMLElement>(null)
   const drag = useRef<{ id: number; startY: number; startH: number } | null>(null)
   const [resizing, setResizing] = useState(false)
   const height = dockHeight(mode, customPx, win.w, win.h)
@@ -42,7 +45,7 @@ export function BottomDock({ title, controls, children }: Props) {
   const onGripDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.preventDefault()
     e.currentTarget.setPointerCapture?.(e.pointerId)
-    drag.current = { id: e.pointerId, startY: e.clientY, startH: collapsed ? DOCK_HEADER_PX : height }
+    drag.current = { id: e.pointerId, startY: e.clientY, startH: collapsed ? (sectionRef.current?.offsetHeight || DOCK_HEADER_PX) : height }
     setResizing(true)
   }
   const onGripMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -58,9 +61,11 @@ export function BottomDock({ title, controls, children }: Props) {
 
   return (
     <section
+      ref={sectionRef}
       className={`ws-dock${collapsed ? ' is-collapsed' : ''}${resizing ? ' is-resizing' : ''}`}
-      style={{ blockSize: collapsed ? DOCK_HEADER_PX : height }}
-      aria-label={t('workspace.dock.region')}
+      // Collapsed, the dock is as tall as its header, which grows when its rows wrap.
+      style={collapsed ? undefined : { blockSize: height }}
+      aria-label={label || t('workspace.dock.region')}
     >
       <div
         className="ws-dock-grip"

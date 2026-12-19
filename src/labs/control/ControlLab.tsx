@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { control } from '../../engines'
-import { useUi, useWorkspace, Workspace, type Preset, type ToolDef, type WorkspaceApi } from '../../workspace'
+import * as control from '../../engines/control'
+import { uiStore, useUi, useWorkspace, Workspace, type Preset, type ToolDef, type WorkspaceApi } from '../../workspace'
 import { blockFlags } from './adapter'
 import { resultFor, type LabResult } from './analysis'
 import { DockContent, PlotTabs } from './components/Dock'
@@ -12,7 +12,8 @@ import { labStore, useLab } from './labState'
 import { advanceLive, resetLive, updateLiveDiagram } from './live'
 import { buildPreset, type ControlItem } from './model'
 import { usePaletteAdd } from './usePaletteAdd'
-import { usePortWiring } from './usePortWiring'
+import { usePortHover } from './usePortHover'
+import './i18n'
 import './control.css'
 
 type Group = 'sources' | 'controllers' | 'processes' | 'nonlinear'
@@ -71,14 +72,6 @@ function EngineSync({ ws, redraw }: { ws: WorkspaceApi<ControlItem>; redraw: () 
     if (resetToken !== firstReset.current) resetLive()
   }, [resetToken])
 
-  // The workspace index exports no uiStore, so the frame loop reads the toolbar state through refs.
-  const running = useUi((s) => s.running)
-  const speed = useUi((s) => s.speed)
-  const simRef = useRef({ running, speed })
-  useEffect(() => {
-    simRef.current = { running, speed }
-  }, [running, speed])
-
   useEffect(() => {
     if (!live) return
     let raf = 0
@@ -87,7 +80,7 @@ function EngineSync({ ws, redraw }: { ws: WorkspaceApi<ControlItem>; redraw: () 
       raf = requestAnimationFrame(frame)
       const dt = last < 0 ? 0 : (now - last) / 1000
       last = now
-      const u = simRef.current
+      const u = uiStore.getState()
       if (u.running && dt > 0) advanceLive(dt * u.speed)
     }
     raf = requestAnimationFrame(frame)
@@ -103,7 +96,7 @@ export function ControlLab({ ws }: Props) {
   const redraw = useCallback(() => redrawRef.current(), [])
   const lang = i18n.resolvedLanguage === 'en' ? 'en' : 'he'
 
-  usePortWiring(rootRef, ws, redraw)
+  usePortHover(rootRef, ws, redraw)
   usePaletteAdd(ws)
 
   const tools = useMemo<ToolDef[]>(
@@ -120,6 +113,7 @@ export function ControlLab({ ws }: Props) {
       })),
     [lang, ws],
   )
+  const rotate = useMemo(() => ({ label: t('flip.button'), help: t('flip.help') }), [t])
 
   return (
     <div ref={rootRef} className="ctl-root">
@@ -130,6 +124,8 @@ export function ControlLab({ ws }: Props) {
         tools={tools}
         sim
         flow
+        electronFlow={false}
+        rotate={rotate}
         presets={presets}
         renderInspector={(item, w) => <Inspector key={item.id} item={item} ws={w} />}
         dock={{ title: t('dock.title'), controls: <PlotTabs />, content: <DockContent ws={ws} /> }}

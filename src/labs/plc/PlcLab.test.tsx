@@ -37,13 +37,6 @@ beforeEach(async () => {
   // The scan loop runs from animation frames; tests drive scans by hand.
   vi.stubGlobal('requestAnimationFrame', () => 0)
   vi.stubGlobal('cancelAnimationFrame', () => {})
-  // jsdom's window is 1024px wide, which the panels treat as narrow (overlays, closed); test the desktop layout.
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: false,
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }))
   ui.setPaletteOpen(true)
   ui.setInspectorOpen(true)
   await i18n.changeLanguage('en')
@@ -390,5 +383,11 @@ describe('plant dock', () => {
     expect(screen.queryByRole('img', { name: 'Plant simulation' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Show panel' }))
     expect(screen.getByRole('img', { name: 'Plant simulation' })).toBeInTheDocument()
+  })
+
+  it('the dock region is named for the plant, not as a graph panel', () => {
+    renderLab()
+    expect(screen.getByRole('region', { name: 'Plant view' })).toContainElement(screen.getByRole('img', { name: 'Plant simulation' }))
+    expect(screen.queryByRole('region', { name: 'Graph panel' })).toBeNull()
   })
 })

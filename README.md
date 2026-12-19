@@ -40,8 +40,8 @@ src/
   app/        shell, lab tabs, routing, language switch
   i18n/       he/en translations for the shell and workspace (he.ts is the source of keys; en.ts must match it)
   engines/    simulation engines: plain TypeScript, no DOM (checked by tsconfig.engines.json)
-  labs/<lab>/ one folder per lab: analog, digital, control, arduino, plc (analog shows the workspace demo for now);
-              each has its own he/en strings in i18n/, used with useTranslation('<lab>')
+  labs/<lab>/ one folder per lab: analog, digital, control, arduino, plc; each has its own he/en strings in i18n/,
+              registered when the lab loads and used with useTranslation('<lab>')
   workspace/  shared lab UI: toolbar, panels, canvas, selection, undo, clipboard, dock (see docs/workspace.md)
   styles/     global tokens and base styles (logical CSS properties only)
   test/       shared test setup

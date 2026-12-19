@@ -3,7 +3,7 @@ import { useStore } from 'zustand'
 import { ToolButton, ui, useUi, useWorkspace } from '../../../workspace'
 import type { ArduinoLab } from '../lab'
 import { isPart, WIRE_COLORS } from '../model'
-import { arduino } from '../../../engines'
+import * as arduino from '../../../engines/arduino'
 
 interface Props {
   lab: ArduinoLab

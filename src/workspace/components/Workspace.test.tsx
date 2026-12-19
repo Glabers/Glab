@@ -3,12 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../i18n'
+import { fireMediaChange, setNarrow } from '../../test/matchMedia'
 import { demoAdapter, demoBoard, type DemoBlock, type DemoItem } from '../demo/demoAdapter'
 import { buildSaveFile } from '../fileio'
 import { createWorkspace, type Workspace as WorkspaceApi } from '../store'
 import { resetUi, uiStore } from '../uiStore'
 import type { ToolDef } from '../types'
-import { Workspace } from './Workspace'
+import { BottomDock } from './BottomDock'
+import { Workspace, type WorkspaceProps } from './Workspace'
 
 const tools: ToolDef[] = [
   { id: 'block', icon: '▭', label: 'Block', key: 'KeyB' },
@@ -85,23 +87,12 @@ function pointer(type: 'pointerDown' | 'pointerMove' | 'pointerUp', x: number, y
   fireEvent[type](canvas(), { pointerId: 1, button: 0, clientX: x, clientY: y, pointerType: 'mouse', ...over })
 }
 
-function mockNarrow(matches: boolean) {
-  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches,
-    media: query,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  })) as unknown as typeof window.matchMedia
-}
-
 beforeEach(async () => {
   resetUi()
   await i18n.changeLanguage('en')
 })
 
 afterEach(async () => {
-  // @ts-expect-error jsdom has no matchMedia; remove any mock so other tests see the default
-  delete window.matchMedia
   vi.restoreAllMocks()
   await i18n.changeLanguage('he')
 })
@@ -298,7 +289,7 @@ describe('panels', () => {
   })
 
   it('below 1080px both panels start closed and opening one closes the other', async () => {
-    mockNarrow(true)
+    setNarrow(true)
     const { user } = renderWorkspace()
     expect(screen.queryByRole('complementary')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Parts' }))
@@ -336,18 +327,11 @@ describe('pointer tracking', () => {
   it('redraws at the new pixel ratio when devicePixelRatio changes without a resize', () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400)
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300)
-    const listeners: (() => void)[] = []
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      addEventListener: (_: string, cb: () => void) => listeners.push(cb),
-      removeEventListener: vi.fn(),
-    })) as unknown as typeof window.matchMedia
     const dpr = vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(1)
     renderWorkspace()
     expect(canvas().width).toBe(400)
     dpr.mockReturnValue(2)
-    act(() => listeners.forEach((cb) => cb()))
+    act(() => fireMediaChange((q) => q.startsWith('(resolution')))
     expect(canvas().width).toBe(800)
   })
 })
@@ -392,6 +376,27 @@ describe('bottom dock', () => {
     expect(uiStore.getState().dockMode).toBe('max')
     await user.click(screen.getByRole('button', { name: /Restore/ }))
     expect(uiStore.getState().dockMode).toBe('normal')
+  })
+
+  it('collapsed, the dock takes its header height, so a header wrapped onto two rows is not cut off', async () => {
+    const { user } = renderWorkspace()
+    const region = screen.getByRole('region', { name: 'Graph panel' })
+    expect(region.style.blockSize).not.toBe('')
+    await user.click(screen.getByRole('button', { name: 'Hide panel' }))
+    expect(region.style.blockSize).toBe('')
+  })
+
+  it('a lab can name the dock region; the default stays "Graph panel"', () => {
+    render(
+      <>
+        <BottomDock title="Plant" label="Plant view">
+          plant
+        </BottomDock>
+        <BottomDock title="Plots">plots</BottomDock>
+      </>,
+    )
+    expect(screen.getByRole('region', { name: 'Plant view' })).toHaveTextContent('plant')
+    expect(screen.getByRole('region', { name: 'Graph panel' })).toHaveTextContent('plots')
   })
 })
 
@@ -465,6 +470,56 @@ describe('save and load', () => {
     expect(router.state.location.pathname).toBe('/digital')
     expect(digital.doc().items.map((it) => it.id)).toEqual(['node_7'])
     expect(ws.doc().items).toHaveLength(5)
+  })
+})
+
+describe('per-lab toolbar and inspector options', () => {
+  function renderWith(props: Partial<WorkspaceProps<DemoItem>>) {
+    const ws = createWorkspace(demoAdapter, { initialItems: demoBoard() })
+    const router = createMemoryRouter([{ path: '/analog', element: <Workspace ws={ws} title="Analog" sim flow {...props} /> }], {
+      initialEntries: ['/analog'],
+    })
+    render(<RouterProvider router={router} />)
+    act(() => ws.setSelection(new Set([ws.doc().items[0].id])))
+    return ws
+  }
+
+  it('the rotate button and its R help text can be renamed by the lab', () => {
+    const ws = renderWith({ rotate: { label: 'Flip', help: 'Flip the block' } })
+    const flip = screen.getByRole('button', { name: 'Flip', hidden: true })
+    expect(screen.queryByRole('button', { name: 'Rotate', hidden: true })).toBeNull()
+    expect(screen.getByText('Flip the block')).toBeInTheDocument()
+    expect(screen.queryByText('Rotate 90°')).toBeNull()
+    const before = ws.doc()
+    fireEvent.click(flip)
+    expect(ws.doc()).not.toBe(before)
+  })
+
+  it('without an override the rotate button and help keep their names', () => {
+    renderWith({})
+    expect(screen.getByRole('button', { name: 'Rotate', hidden: true })).toBeInTheDocument()
+    expect(screen.getByText('Rotate 90°')).toBeInTheDocument()
+  })
+
+  it('a lab can hide the electron-flow toggle and keep the flow toggle', () => {
+    renderWith({ electronFlow: false })
+    expect(screen.getByRole('button', { name: 'Flow: on' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Conventional' })).toBeNull()
+  })
+
+  it('lab warnings show on the board in their own slot, apart from the legend', () => {
+    renderWith({ legend: 'Colours', warnings: <span role="alert">Board has a problem</span> })
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Board has a problem')
+    expect(alert.closest('.ws-warnings')).not.toBeNull()
+    expect(alert.closest('.ws-legend')).toBeNull()
+    expect(screen.getByText('Colours').closest('.ws-legend')).not.toBeNull()
+  })
+
+  it('both flow toggles show by default with flow', () => {
+    renderWith({})
+    expect(screen.getByRole('button', { name: 'Flow: on' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Conventional' })).toBeInTheDocument()
   })
 })
 

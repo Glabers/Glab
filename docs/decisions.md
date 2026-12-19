@@ -6,7 +6,7 @@ option, so nothing waits on this doc, but changing a choice later costs what the
 Fill in **Your call** with ✅ (keep), or write the option you want instead.
 
 Covers phase 1 (the four simulation engines and the shared workspace UI) and phase 3 (the lab screens, in a
-"Phase 3" subsection under each lab).
+"Phase 3" subsection under each lab) and phase 4 (workspace changes asked for by the labs, end of section 5).
 
 ---
 
@@ -45,7 +45,7 @@ Covers phase 1 (the four simulation engines and the shared workspace UI) and pha
 | 1.17 | Loading a preset, a blank board or a file | Restarts the simulation and clears the scope probe and truth table. | Keep them. | Small. | |
 | 1.18 | Reset button pressed in another lab | Ignored; reset only counts while this lab is open. | Apply it here too. | Small. | |
 | 1.19 | Hover current in electron-flow mode | Keeps the conventional sign, with a note. | Flip the sign. | Trivial. | |
-| 1.20 | Circuit warnings (duplicate ids, unsolvable circuit) | Shown in the legend card. | A banner on the board (needs a workspace hook). | Medium. | |
+| 1.20 | Circuit warnings (duplicate ids, unsolvable circuit) | Shown in the board's warning card under the legend (workspace `warnings` slot, phase 4). | In the legend card (before); a banner across the board. | Small. | |
 | 1.21 | Truth table after an edit | Stays until regenerated or a new board loads. | Clear it on every edit. | Small. | |
 | 1.22 | Digital palette keys | W, G, R, C, V. The original's L/A/S/D keys clashed with other parts, so they are left out. | Copy the original keys. | Trivial. | |
 | 1.23 | Second finger while drawing | Drops the drawing and hands both fingers to pinch-zoom. | Only cancel the drawing. | Small. | |
@@ -78,7 +78,7 @@ Covers phase 1 (the four simulation engines and the shared workspace UI) and pha
 | 2.15 | First screen | Opens on preset 2, as in the original. | A blank board. | Trivial. | |
 | 2.16 | Adding a block | One click on the palette adds it at the middle of the view and selects it, ready to wire, as in the original. On phones the palette closes. Repeated adds step down-right so copies don't stack. | Pick a tool, then tap the board. | Small. | |
 | 2.17 | Live mode buttons | In the toolbar (on/off, flip the step input, disturbance). | A bar floating over the board (needs its own phone layout). | Small. | |
-| 2.18 | Flipping a block | Uses the shared rotate button and R key; the inspector explains it. | A button labelled "Flip" (needs a workspace change). | Small. | |
+| 2.18 | Flipping a block | The shared rotate button is labelled "Flip" / "היפוך" and the R help line says so (workspace `rotate` prop, phase 4); R still flips. | The generic "Rotate" label (before). | Trivial. | |
 | 2.19 | "Inject disturbance" without a d(t) block | Shows a message asking for one. | Add the disturbance at the plant input. | Small. | |
 | 2.20 | Starting live mode on a diagram that can't be simulated | Refused, with a message. | — | Small. | |
 | 2.21 | Metrics during live mode | The 10 s step-response metrics stay on screen. | Live metrics. | Medium. | |
@@ -183,7 +183,19 @@ Covers phase 1 (the four simulation engines and the shared workspace UI) and pha
 | 5.9 | Install as app | Info dialog only; no real install button or offline mode. | Real installable app (manifest + service worker). | ~half a day. | |
 | 5.10 | Key names in the shortcut help | English (Esc, Shift, Delete) in both languages, as printed on keyboards. | Translated. | Trivial. | |
 | 5.11 | Old prototype save files | Can't be opened in the new app. | Add an importer for the old format. | Small-medium. | |
-| 5.12 | Dragging on empty space while a placement tool is chosen | Pans the view; a click places. | Box-select, or let each lab decide. | Small. | |
+| 5.12 | Dragging on empty space while a placement tool is chosen | Pans the view; a click places. A lab can claim the press through its adapter (`press`, phase 4): circuits draw instead (1.14). | Box-select. | Small. | |
 | 5.13 | Cut (Ctrl+X) | Removes exactly what was copied, plus wires left pointing at nothing. A selected wire whose ends weren't selected stays. | Remove everything selected (original). | Small. | |
 | 5.14 | Ids inside an opened file | Kept as saved; only new items get guaranteed-new ids. | Re-number everything on load. | Small. | |
 | 5.15 | Loading or clearing a board | Resets the preset choice; undo doesn't bring it back. | Undo also restores the preset choice. | Small. | |
+
+### Phase 4: Workspace changes asked for by the labs
+
+| # | Topic | Chosen | Alternatives | Cost to change | Your call |
+|---|---|---|---|---|---|
+| 5.16 | How a lab handles a drag on its own things | One adapter hook, `press(ctx)`, returning `{ move, up, cancel }`. Circuits draw and control drags lines through it; their capture-phase listeners are gone. | Keep a DOM listener per lab (before); a hook that only claims the press and leaves the events to the lab. | Per lab: move the handler back into a hook. | |
+| 5.17 | Second finger during a control line drag | Drops the line and pinch-zooms, as circuits already did while drawing. | Keep the line and ignore the second finger (before). | One line. | |
+| 5.18 | Dock header on narrow screens | Its rows wrap; the header grows and the graph area shrinks (about 63-95 px of header at 390 px, measured). | Scroll the header sideways (before, controls ran off screen); icon-only dock buttons. | CSS only. | |
+| 5.19 | "Board replaced" event | `ws.onBoardReplaced` fires for preset, blank board and file load; not for undo or redo across one. | Also fire on undo/redo of a replace. | Small. | |
+| 5.20 | Several items changed in one step | `ws.editItems(items)`: one undo step, keeps the chosen preset. | Keep using a transient edit in the lab (before). | Trivial. | |
+| 5.21 | Lab warnings on the board | A separate card under the legend (`warnings` prop); hidden when empty. | Let the legend wrap and hold them (before); a banner across the board. | Small. | |
+| 5.22 | What the first download holds | Only the shell, React, router, i18n and shell strings (entry chunk 392.8 kB, 125.2 kB gzip). Each lab's strings and engine load with the lab. | All lab strings in the entry (425.4 kB before); one chunk with all four engines for every lab. | Revert two import patterns. | |

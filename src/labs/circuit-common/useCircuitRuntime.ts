@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
-import { useUi, type WorkspaceApi } from '../../workspace'
+import { uiStore, useUi, type WorkspaceApi } from '../../workspace'
 import type { Part } from './geometry'
 import type { CircuitRuntime } from './runtime'
 
@@ -8,14 +8,7 @@ import type { CircuitRuntime } from './runtime'
  * while running, and resets on the reset button and when a preset is loaded.
  */
 export function useCircuitLoop(ws: WorkspaceApi<Part>, rt: CircuitRuntime, redraw: () => void) {
-  const running = useUi((s) => s.running)
-  const speed = useUi((s) => s.speed)
   const resetToken = useUi((s) => s.resetToken)
-  // The animation loop reads the toolbar through this ref; the workspace doesn't export its store.
-  const sim = useRef({ running, speed })
-  useEffect(() => {
-    sim.current = { running, speed }
-  }, [running, speed])
 
   useEffect(() => {
     rt.setParts(ws.doc().items)
@@ -29,7 +22,8 @@ export function useCircuitLoop(ws: WorkspaceApi<Part>, rt: CircuitRuntime, redra
       raf = requestAnimationFrame(frame)
       const dt = (now - last) / 1000
       last = now
-      if (sim.current.running) rt.step(dt, sim.current.speed)
+      const u = uiStore.getState()
+      if (u.running) rt.step(dt, u.speed)
     })
     return () => {
       cancelAnimationFrame(raf)

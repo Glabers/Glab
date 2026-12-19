@@ -1,6 +1,7 @@
-import { control } from '../../engines'
+import * as control from '../../engines/control'
 import { distToSegment, rectContains, type DrawInfo, type LabAdapter, type Point } from '../../workspace'
 import { drawState, labStore } from './labState'
+import { portPress } from './portWiring'
 import {
   BLOCK_LOOK,
   blockLabel,
@@ -256,6 +257,7 @@ export const controlAdapter: LabAdapter<ControlItem> = {
   rotate: (it) => (isBlock(it) && it.type !== 'sum' ? { ...it, flip: !it.flip } : it),
   withIds: (it, id, mapRef) => (isBlock(it) ? { ...it, id } : { ...it, id, from: mapRef(it.from), to: mapRef(it.to) }),
   create: (toolId, at, id) => (TOOL_TYPES.has(toolId) ? createBlockItem(toolId as control.BlockType, id, at) : null),
+  press: portPress,
   draw: (ctx, it, info) => (isBlock(it) ? drawBlock(ctx, it, info) : drawConn(ctx, it, info)),
   parseItems,
 }

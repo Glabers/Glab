@@ -1,3 +1,5 @@
+import type { Workspace } from './store'
+
 export interface Point {
   x: number
   y: number
@@ -56,6 +58,28 @@ export interface ToolDef {
   key?: string
 }
 
+/** A primary-button press on the board, offered to the lab before the workspace selects, moves, pans or places. */
+export interface PressContext<I extends WorkspaceItem> {
+  ws: Workspace<I>
+  /** World point under the pointer, not snapped. */
+  world: Point
+  /** Palette tool picked, or 'select'. */
+  tool: string
+  pointerType: string
+  shift: boolean
+  /** Camera zoom, to turn screen-pixel pick radii into world units. */
+  zoom: number
+  /** Repaints the canvas, for drawing state kept outside the board (a wire being dragged out). */
+  redraw(): void
+}
+
+/** The rest of a press the lab claimed. A second finger, Escape, a lost pointer or window blur call cancel instead of up. */
+export interface PressHandler {
+  move(world: Point): void
+  up(world: Point): void
+  cancel(): void
+}
+
 /** Everything the workspace needs to know about a lab's items. */
 export interface LabAdapter<I extends WorkspaceItem> {
   labId: string
@@ -76,6 +100,8 @@ export interface LabAdapter<I extends WorkspaceItem> {
   create?(toolId: string, at: Point, id: string): I | null
   /** Click without dragging (toggle a switch). Return null when nothing changes. */
   activate?(item: I): I | null
+  /** Claims a press for the lab's own gesture (drawing a wire, dragging from a port): return a handler, or null to leave it to the workspace. */
+  press?(ctx: PressContext<I>): PressHandler | null
   draw(ctx: CanvasRenderingContext2D, item: I, info: DrawInfo<I>): void
   /** Validates items read from a saved file. Return null to reject the file. */
   parseItems(data: unknown): I[] | null

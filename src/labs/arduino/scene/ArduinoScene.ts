@@ -33,7 +33,7 @@ import {
   type Texture,
 } from 'three'
 import { partBox } from './bounds'
-import { arduino } from '../../../engines'
+import * as arduino from '../../../engines/arduino'
 import {
   BB_DEPTH,
   BB_ROW_Z,

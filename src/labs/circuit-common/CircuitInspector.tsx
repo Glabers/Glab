@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { circuit } from '../../engines'
+import * as circuit from '../../engines/circuit'
 import type { WorkspaceApi } from '../../workspace'
 import { activatePart, type Part } from './geometry'
 import { useCircuitT, type CircuitNs, type CircuitT } from './i18n'

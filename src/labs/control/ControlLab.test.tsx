@@ -5,10 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { control } from '../../engines'
 import i18n from '../../i18n'
 import { createWorkspace, SELECT_TOOL, ui, type WorkspaceApi } from '../../workspace'
+import { fireMediaChange, setNarrow } from '../../test/matchMedia'
 import { resetUi } from '../../workspace/uiStore'
 import { controlAdapter } from './adapter'
 import { ControlLab } from './ControlLab'
-import { labStore } from './labState'
+import { drawState, labStore } from './labState'
 import { advanceLive, liveSim, stopLive } from './live'
 import { buildPreset, createBlockItem, inputPorts, outputPort, type BlockItem, type ControlItem } from './model'
 
@@ -35,16 +36,7 @@ const pointer = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', x: number, y
   fireEvent[type](canvas(), { pointerId: 1, button: 0, pointerType: 'mouse', ...toScreen(x, y) })
 const closedLoop = () => screen.getByTestId('tf-closed').textContent
 
-const realMatchMedia = window.matchMedia
-
 beforeEach(async () => {
-  // jsdom's window is 1024 px wide, which the workspace treats as a narrow screen with closed panels.
-  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: false,
-    media: query,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  })) as unknown as typeof window.matchMedia
   resetUi()
   stopLive()
   labStore.setState({ plot: 'time', live: false, stepValue: 1, signals: {} })
@@ -52,7 +44,6 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  window.matchMedia = realMatchMedia
   stopLive()
   await i18n.changeLanguage('he')
 })
@@ -88,12 +79,7 @@ describe('palette', () => {
   })
 
   it('on a narrow screen the palette closes after a block is added', async () => {
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: true,
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    })) as unknown as typeof window.matchMedia
+    setNarrow(true)
     const { ws, user } = renderLab([])
     await user.click(screen.getByRole('button', { name: 'Parts' }))
     const gain = screen.getByRole('button', { name: 'Gain' })
@@ -124,6 +110,32 @@ describe('connecting blocks', () => {
     pointer('pointerUp', -39, 0)
     expect(conns(ws)).toEqual([expect.objectContaining({ from: 'r', to: 'g', toPort: 0 })])
     expect(find(ws, 'step')).toMatchObject({ x: -200, y: 0 })
+  })
+
+  it('a second finger drops the line being drawn and pinch-zooms instead', () => {
+    const { ws } = renderLab(board())
+    const touch = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', id: number, x: number, y: number) =>
+      fireEvent[type](canvas(), { pointerId: id, button: 0, pointerType: 'touch', ...toScreen(x, y) })
+    touch('pointerDown', 1, -154, 0)
+    touch('pointerMove', 1, -100, 0)
+    expect(drawState.draft).not.toBeNull()
+    touch('pointerDown', 2, 0, 0)
+    expect(drawState.draft).toBeNull()
+    touch('pointerMove', 2, 100, 0)
+    expect(ws.store.getState().camera.zoom).toBeGreaterThan(1.5)
+    touch('pointerUp', 1, -39, 0)
+    touch('pointerUp', 2, 100, 0)
+    expect(conns(ws)).toEqual([])
+    expect(find(ws, 'step')).toMatchObject({ x: -200, y: 0 })
+  })
+
+  it('a new line keeps the chosen preset and its explanation', () => {
+    const { ws } = renderLab(board())
+    act(() => ws.setPreset('p-first-order'))
+    pointer('pointerDown', -154, 0)
+    pointer('pointerUp', -39, 0)
+    expect(conns(ws)).toHaveLength(1)
+    expect(ws.store.getState().presetId).toBe('p-first-order')
   })
 
   it('releasing away from an input adds nothing; Escape cancels a drag', () => {
@@ -170,6 +182,19 @@ describe('connecting blocks', () => {
 })
 
 describe('inspector', () => {
+  it.each([
+    ['en', 'Flip', 'Flip the block (input ↔ output)'],
+    ['he', 'היפוך', 'היפוך הבלוק (כניסה ↔ מוצא)'],
+  ] as const)('%s: the rotate button and the R help say "flip", and the button flips the block', async (lang, label, help) => {
+    await i18n.changeLanguage(lang)
+    const { ws, user } = renderLab(preset('p-first-order'))
+    act(() => ws.setSelection(new Set([find(ws, 'gain').id])))
+    expect(screen.queryByRole('button', { name: lang === 'en' ? 'Rotate' : 'סובב' })).toBeNull()
+    expect(screen.getByText(help)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: label }))
+    expect(find(ws, 'gain').flip).toBe(true)
+  })
+
   it('editing a field changes the block and the transfer function', async () => {
     const { ws, user } = renderLab(preset('p-first-order'))
     const g = find(ws, 'gain')
@@ -259,13 +284,6 @@ describe('dock', () => {
   })
 
   it('the plot canvas follows a change of device pixel ratio', () => {
-    const listeners: { query: string; cb: () => void }[] = []
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      addEventListener: (_: string, cb: () => void) => listeners.push({ query, cb }),
-      removeEventListener: (_: string, cb: () => void) => listeners.splice(listeners.findIndex((l) => l.cb === cb), 1),
-    })) as unknown as typeof window.matchMedia
     const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
     const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(150)
     const realDpr = window.devicePixelRatio
@@ -274,9 +292,7 @@ describe('dock', () => {
       const plot = screen.getByRole('img', { name: 'Time response' }) as HTMLCanvasElement
       expect(plot.width).toBe(300)
       Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true })
-      act(() => {
-        for (const l of listeners.filter((l) => l.query.startsWith('(resolution'))) l.cb()
-      })
+      act(() => fireMediaChange((q) => q.startsWith('(resolution')))
       expect(plot.width).toBe(600)
       expect(plot.height).toBe(300)
     } finally {
@@ -329,6 +345,15 @@ describe('dock', () => {
     renderLab(preset('p-first-order'))
     expect(screen.getByRole('slider', { name: 'K' })).toHaveValue('3')
     expect(screen.queryByRole('slider', { name: 'Kp' })).toBeNull()
+  })
+})
+
+describe('toolbar', () => {
+  it('shows the flow toggle but not the electron-flow toggle, which means nothing for block diagrams', () => {
+    renderLab(preset('p-first-order'))
+    expect(screen.getByRole('button', { name: 'Flow: on' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Conventional' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Electrons' })).toBeNull()
   })
 })
 

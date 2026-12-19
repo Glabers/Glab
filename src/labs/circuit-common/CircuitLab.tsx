@@ -3,10 +3,9 @@ import { useWorkspace, Workspace, type Preset, type ToolDef, type WorkspaceApi }
 import { CircuitInspector } from './CircuitInspector'
 import { isTwoTerminal, type Part } from './geometry'
 import { useCircuitT, type CircuitNs } from './i18n'
-import { CircuitLegend, HoverCard } from './Readouts'
+import { CircuitWarnings, HoverCard } from './Readouts'
 import type { CircuitRuntime } from './runtime'
 import { useCircuitLoop } from './useCircuitRuntime'
-import { useDragToDraw } from './useDragToDraw'
 import './circuit.css'
 
 interface Props {
@@ -31,30 +30,27 @@ function ToolHint({ ns, ws }: { ns: CircuitNs; ws: WorkspaceApi<Part> }) {
 /** The workspace set up for a circuit board: drawing by drag, the simulation loop, inspector, hover card, legend. */
 export function CircuitLab({ ns, ws, rt, tools, presets, legendText, dock, probe }: Props) {
   const { t } = useCircuitT(ns)
-  const wrapRef = useRef<HTMLDivElement>(null)
   const redrawRef = useRef<(() => void) | null>(null)
   const redraw = useCallback(() => redrawRef.current?.(), [])
-  useDragToDraw(ws, wrapRef)
   useCircuitLoop(ws, rt, redraw)
 
   return (
-    <div ref={wrapRef} className="circuit-lab">
-      <Workspace
-        ws={ws}
-        title={t('title')}
-        tools={tools}
-        sim
-        flow
-        presets={presets}
-        renderInspector={(item, w) => <CircuitInspector key={item.id} ns={ns} item={item} ws={w} rt={probe ? rt : undefined} />}
-        paletteExtra={<ToolHint ns={ns} ws={ws} />}
-        legend={<CircuitLegend ns={ns} rt={rt} text={legendText} />}
-        hoverReadout={(item) => <HoverCard ns={ns} rt={rt} item={item} mode={ns} />}
-        dock={dock}
-        onRedrawReady={(fn) => {
-          redrawRef.current = fn
-        }}
-      />
-    </div>
+    <Workspace
+      ws={ws}
+      title={t('title')}
+      tools={tools}
+      sim
+      flow
+      presets={presets}
+      renderInspector={(item, w) => <CircuitInspector key={item.id} ns={ns} item={item} ws={w} rt={probe ? rt : undefined} />}
+      paletteExtra={<ToolHint ns={ns} ws={ws} />}
+      legend={legendText}
+      warnings={<CircuitWarnings ns={ns} rt={rt} />}
+      hoverReadout={(item) => <HoverCard ns={ns} rt={rt} item={item} mode={ns} />}
+      dock={dock}
+      onRedrawReady={(fn) => {
+        redrawRef.current = fn
+      }}
+    />
   )
 }

@@ -44,6 +44,7 @@ interface PaletteProps<I extends WorkspaceItem> {
   presetId: string
   onPreset: (id: string) => void
   hasSim: boolean
+  rotateHelp?: string
   children?: ReactNode
 }
 
@@ -51,7 +52,7 @@ function keyLabel(code: string) {
   return code.replace(/^Key|^Digit/, '')
 }
 
-export function PaletteContent<I extends WorkspaceItem>({ ws, tools, presets, presetId, onPreset, hasSim, children }: PaletteProps<I>) {
+export function PaletteContent<I extends WorkspaceItem>({ ws, tools, presets, presetId, onPreset, hasSim, rotateHelp, children }: PaletteProps<I>) {
   const { t } = useTranslation()
   const tool = useWorkspace(ws, (s) => s.tool)
   const preset = presets?.find((p) => p.id === presetId)
@@ -126,7 +127,7 @@ export function PaletteContent<I extends WorkspaceItem>({ ws, tools, presets, pr
           <dt className="mono">Shift</dt>
           <dd>{t('workspace.help.shift')}</dd>
           <dt className="mono">R</dt>
-          <dd>{t('workspace.help.rotate')}</dd>
+          <dd>{rotateHelp || t('workspace.help.rotate')}</dd>
           <dt className="mono">Ctrl+C / X / V / D</dt>
           <dd>{t('workspace.help.clipboard')}</dd>
           <dt className="mono">Ctrl+Z / Y</dt>
@@ -154,9 +155,10 @@ interface InspectorProps<I extends WorkspaceItem> {
   ws: Workspace<I>
   onCopy: () => void
   render?: (item: I, ws: Workspace<I>) => ReactNode
+  rotateLabel?: string
 }
 
-export function InspectorContent<I extends WorkspaceItem>({ ws, onCopy, render }: InspectorProps<I>) {
+export function InspectorContent<I extends WorkspaceItem>({ ws, onCopy, render, rotateLabel }: InspectorProps<I>) {
   const { t } = useTranslation()
   const selection = useWorkspace(ws, (s) => s.selection)
   const doc = useWorkspace(ws, (s) => s.history.present)
@@ -182,7 +184,7 @@ export function InspectorContent<I extends WorkspaceItem>({ ws, onCopy, render }
     <div className="ws-section">
       {render?.(item, ws)}
       <div className="ws-row">
-        {ws.adapter.rotate && <ToolButton icon="⟳" label={t('workspace.rotate')} onClick={() => ws.rotateSelection()} />}
+        {ws.adapter.rotate && <ToolButton icon="⟳" label={rotateLabel || t('workspace.rotate')} onClick={() => ws.rotateSelection()} />}
         <ToolButton icon="📋" label={t('workspace.copy')} onClick={onCopy} />
         <ToolButton icon="🗑" label={t('workspace.delete')} tone="rose" onClick={() => ws.deleteSelection()} />
       </div>

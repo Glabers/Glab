@@ -28,12 +28,19 @@ export interface WorkspaceProps<I extends WorkspaceItem> {
   sim?: boolean
   /** Also show the flow and flow-direction toggles. */
   flow?: boolean
+  /** With `flow`, also show the conventional / electron-flow toggle. Default true. */
+  electronFlow?: boolean
+  /** Renames the inspector's rotate button and the R line of the shortcut help (already translated). */
+  rotate?: { label: string; help: string }
   presets?: readonly Preset<I>[]
   renderInspector?: (item: I, ws: WorkspaceApi<I>) => ReactNode
   /** Extra content in the palette panel, under the tools. */
   paletteExtra?: ReactNode
-  dock?: { title: ReactNode; controls?: ReactNode; content: ReactNode }
+  /** `label` names the dock region for screen readers; default "Graph panel". */
+  dock?: { title: ReactNode; label?: string; controls?: ReactNode; content: ReactNode }
   legend?: ReactNode
+  /** Lab warnings (an unsolvable circuit), shown on the board under the legend. A component that renders nothing hides the slot. */
+  warnings?: ReactNode
   hoverReadout?: (item: I) => ReactNode
   toolbarExtra?: ReactNode
   onRedrawReady?: (redraw: () => void) => void
@@ -46,11 +53,14 @@ export function Workspace<I extends WorkspaceItem>({
   tools = [],
   sim = false,
   flow = false,
+  electronFlow = true,
+  rotate,
   presets,
   renderInspector,
   paletteExtra,
   dock,
   legend,
+  warnings,
   hoverReadout,
   toolbarExtra,
   onRedrawReady,
@@ -130,7 +140,7 @@ export function Workspace<I extends WorkspaceItem>({
   return (
     <div className="ws">
       <h2 className="visually-hidden">{title}</h2>
-      <Toolbar ws={ws} cmd={cmd} sim={sim} flow={flow} narrow={narrow} onLoadClick={() => fileRef.current?.click()} extra={toolbarExtra} />
+      <Toolbar ws={ws} cmd={cmd} sim={sim} flow={flow} electronFlow={electronFlow} narrow={narrow} onLoadClick={() => fileRef.current?.click()} extra={toolbarExtra} />
       <input
         ref={fileRef}
         type="file"
@@ -141,20 +151,20 @@ export function Workspace<I extends WorkspaceItem>({
       />
       <div className="ws-body">
         <SidePanel side="start" heading={t('workspace.paletteHeading')} open={paletteOpen} onClose={() => ui.setPaletteOpen(false)}>
-          <PaletteContent ws={ws} tools={tools} presets={presets} presetId={presetId} onPreset={onPreset} hasSim={sim}>
+          <PaletteContent ws={ws} tools={tools} presets={presets} presetId={presetId} onPreset={onPreset} hasSim={sim} rotateHelp={rotate?.help}>
             {paletteExtra}
           </PaletteContent>
         </SidePanel>
         <div className="ws-center">
-          <CanvasView ws={ws} animate={sim} onFirstLayout={onFirstLayout} legend={legend} hoverReadout={hoverReadout} onRedrawReady={onRedrawReady} />
+          <CanvasView ws={ws} animate={sim} onFirstLayout={onFirstLayout} legend={legend} warnings={warnings} hoverReadout={hoverReadout} onRedrawReady={onRedrawReady} />
           {dock && (
-            <BottomDock title={dock.title} controls={dock.controls}>
+            <BottomDock title={dock.title} label={dock.label} controls={dock.controls}>
               {dock.content}
             </BottomDock>
           )}
         </div>
         <SidePanel side="end" heading={t('workspace.inspectorHeading')} open={inspectorOpen} onClose={() => ui.setInspectorOpen(false)}>
-          <InspectorContent ws={ws} onCopy={cmd.copy} render={renderInspector} />
+          <InspectorContent ws={ws} onCopy={cmd.copy} render={renderInspector} rotateLabel={rotate?.label} />
         </SidePanel>
       </div>
       <Toasts />

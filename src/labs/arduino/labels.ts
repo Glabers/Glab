@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { arduino } from '../../engines'
+import * as arduino from '../../engines/arduino'
 import type { Notice } from './lab'
 import { isPart, partOfRef, type ArdItem, type PartItem } from './model'
 import type { PinInfo } from './scene/load'

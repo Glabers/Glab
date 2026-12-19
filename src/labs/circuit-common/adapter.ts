@@ -1,5 +1,6 @@
 import { createWorkspace, type LabAdapter, type WorkspaceApi } from '../../workspace'
 import { drawPart } from './draw'
+import { drawPress } from './dragToDraw'
 import { activatePart, createPart, parseParts, partBounds, partHit, rotatePart, translatePart, type Part } from './geometry'
 import type { CircuitRuntime } from './runtime'
 
@@ -16,6 +17,7 @@ export function createCircuitAdapter(labId: 'analog' | 'digital', rt: CircuitRun
     withIds: (p, id) => ({ ...p, id }),
     create: createPart,
     activate: activatePart,
+    press: drawPress,
     draw: (ctx, p, info) => {
       // Values and units read left to right; the canvas would otherwise inherit the page's RTL.
       const dir = ctx.direction
@@ -30,17 +32,9 @@ export function createCircuitAdapter(labId: 'analog' | 'digital', rt: CircuitRun
   }
 }
 
-/**
- * The lab's workspace. File load and blank board reach the lab only through setItems, so it also restarts the
- * simulation there, dropping the probe, truth table and sim time as a preset load does.
- */
+/** The lab's workspace. A preset, file load or blank board restarts the simulation, dropping the probe, truth table and sim time. */
 export function createCircuitWorkspace(labId: 'analog' | 'digital', rt: CircuitRuntime, initialItems: Part[]): WorkspaceApi<Part> {
   const ws = createWorkspace<Part>(createCircuitAdapter(labId, rt), { initialItems })
-  const setItems = ws.setItems
-  ws.setItems = (items, opts) => {
-    const ok = setItems(items, opts)
-    if (ok) rt.restart()
-    return ok
-  }
+  ws.onBoardReplaced(() => rt.restart())
   return ws
 }

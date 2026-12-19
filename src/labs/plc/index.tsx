@@ -21,6 +21,7 @@ import { PlantDock } from './PlantDock'
 import { CellEditor, IoContent, PaletteContent } from './Panels'
 import { programOf, resetMemory, resolveSelection, runtimeStore, selectionStore, toggleRunning, ws } from './model'
 import './plc.css'
+import './i18n'
 
 function isTyping(target: EventTarget | null) {
   const el = target as HTMLElement | null
