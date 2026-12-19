@@ -96,7 +96,7 @@ export const ELECTRICAL = {
   supply5vOhms: 0.2,
   supply3v3Ohms: 1,
   supplyVinOhms: 0.5,
-  /** VIN with the board on USB power: an assumption, see the report. */
+  /** Assumption, open for the user to confirm: VIN acts as a 5 V supply (see README "Decisions"). */
   vinVolts: 5,
   ledVf: { led_red: 1.8, led_yellow: 2.0, led_green: 2.1, led_blue: 3.0 } as Record<LedType, number>,
   ledSeriesOhms: 15,
