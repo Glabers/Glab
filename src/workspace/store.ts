@@ -1,0 +1,231 @@
+import { createStore, type StoreApi } from 'zustand/vanilla'
+import { useStore } from 'zustand'
+import { fitCamera, snap, unionRects, type ViewSize } from './geometry'
+import * as hist from './history'
+import { copyItems, deleteItems, idFactory, mapItems, PASTE_OFFSET, pasteItems } from './edit'
+import { drawOrder, EMPTY_SELECTION, pruneSelection, selectAll, type Selection } from './selection'
+import { uiStore } from './uiStore'
+import type { Camera, Doc, LabAdapter, Point, Rect, WorkspaceItem } from './types'
+
+export const SELECT_TOOL = 'select'
+
+export interface WorkspaceState<I extends WorkspaceItem> {
+  history: hist.History<Doc<I>>
+  selection: Selection
+  camera: Camera
+  tool: string
+  hoveredId: string | null
+  /** Live box-select rectangle in world units, drawn by the canvas. */
+  box: Rect | null
+}
+
+export interface EditOptions {
+  /** Edits with the same key in quick succession (typing in one field) become one undo step. */
+  coalesceKey?: string
+}
+
+export interface WorkspaceOptions<I extends WorkspaceItem> {
+  initialItems?: readonly I[]
+  historyLimit?: number
+  now?: () => number
+}
+
+export interface DocIndex<I extends WorkspaceItem> {
+  byId: ReadonlyMap<string, I>
+  order: readonly number[]
+}
+
+/** The per-lab workspace: board, selection, undo history and camera. Create it once at module level so it survives tab switches. */
+export interface Workspace<I extends WorkspaceItem> {
+  readonly adapter: LabAdapter<I>
+  readonly store: StoreApi<WorkspaceState<I>>
+  doc(): Doc<I>
+  index(doc?: Doc<I>): DocIndex<I>
+  selectedItems(): I[]
+
+  /** Replaces the whole board as one undo step (load, preset, blank board). */
+  setItems(items: readonly I[], opts?: EditOptions): void
+  updateItem(id: string, fn: (item: I) => I, opts?: EditOptions): void
+  addItem(item: I): void
+  /** Places a new item from the palette tool at a world point (snapped). Returns it or null. */
+  createAt(toolId: string, at: Point): I | null
+  newId(type: string): string
+  deleteSelection(): number
+  rotateSelection(): boolean
+
+  setSelection(sel: Selection): void
+  selectAll(): void
+
+  undo(): void
+  redo(): void
+  /** Starts a gesture whose intermediate states (a drag) should not each become an undo step. */
+  beginTransient(): void
+  setTransient(doc: Doc<I>): void
+  /** Ends the gesture: commit=true records start→end as one step, false restores the start. */
+  endTransient(commit: boolean): void
+
+  copy(): number
+  cut(): number
+  paste(): number
+  duplicate(): number
+
+  setCamera(cam: Camera): void
+  fit(view: ViewSize): void
+  setTool(tool: string): void
+  setHovered(id: string | null): void
+  setBox(box: Rect | null): void
+}
+
+export function createWorkspace<I extends WorkspaceItem>(
+  adapter: LabAdapter<I>,
+  options: WorkspaceOptions<I> = {},
+): Workspace<I> {
+  const now = options.now ?? Date.now
+  const limit = options.historyLimit ?? hist.DEFAULT_HISTORY_LIMIT
+  const store = createStore<WorkspaceState<I>>(() => ({
+    history: hist.createHistory<Doc<I>>({ items: options.initialItems ?? [] }),
+    selection: EMPTY_SELECTION,
+    camera: { x: 0, y: 0, zoom: 1 },
+    tool: SELECT_TOOL,
+    hoveredId: null,
+    box: null,
+  }))
+
+  const indexCache = new WeakMap<Doc<I>, DocIndex<I>>()
+  let transientBase: Doc<I> | null = null
+
+  const get = () => store.getState()
+  const doc = () => get().history.present
+
+  function index(d: Doc<I> = doc()): DocIndex<I> {
+    let ix = indexCache.get(d)
+    if (!ix) {
+      ix = { byId: new Map(d.items.map((it) => [it.id, it])), order: drawOrder(d, adapter) }
+      indexCache.set(d, ix)
+    }
+    return ix
+  }
+
+  function setHistory(history: hist.History<Doc<I>>, selection?: Selection) {
+    const s = get()
+    if (history === s.history && selection === undefined) return
+    const sel = pruneSelection(selection ?? s.selection, history.present)
+    store.setState({ history, selection: sel })
+  }
+
+  function commitDoc(next: Doc<I>, opts: EditOptions = {}, selection?: Selection) {
+    setHistory(hist.commit(get().history, next, { coalesceKey: opts.coalesceKey, now: now(), limit }), selection)
+  }
+
+  function pasteClip(items: readonly I[], offset: number): number {
+    const { doc: next, ids } = pasteItems(doc(), items, offset, offset, adapter)
+    if (ids.length === 0) return 0
+    commitDoc(next, {}, new Set(ids))
+    return ids.length
+  }
+
+  const ws: Workspace<I> = {
+    adapter,
+    store,
+    doc,
+    index,
+    selectedItems: () => {
+      const sel = get().selection
+      return doc().items.filter((it) => sel.has(it.id))
+    },
+
+    setItems: (items, opts) => commitDoc({ items }, opts),
+    updateItem: (id, fn, opts) => {
+      const next = mapItems(doc(), new Set([id]), fn)
+      if (next !== doc()) commitDoc(next, opts)
+    },
+    addItem: (item) => commitDoc({ items: [...doc().items, item] }, {}, new Set([item.id])),
+    createAt: (toolId, at) => {
+      if (!adapter.create) return null
+      const item = adapter.create(toolId, { x: snap(at.x), y: snap(at.y) }, ws.newId(toolId))
+      if (item) ws.addItem(item)
+      return item
+    },
+    newId: (type) => idFactory(doc())(type),
+    deleteSelection: () => {
+      const sel = get().selection
+      if (sel.size === 0) return 0
+      const before = doc().items.length
+      const next = deleteItems(doc(), sel, adapter)
+      commitDoc(next, {}, EMPTY_SELECTION)
+      return before - next.items.length
+    },
+    rotateSelection: () => {
+      const rotate = adapter.rotate
+      if (!rotate) return false
+      const next = mapItems(doc(), get().selection, (it) => rotate(it))
+      if (next === doc()) return false
+      commitDoc(next)
+      return true
+    },
+
+    setSelection: (sel) => store.setState({ selection: pruneSelection(sel, doc()) }),
+    selectAll: () => store.setState({ selection: selectAll(doc()) }),
+
+    undo: () => {
+      if (transientBase) return
+      setHistory(hist.undo(get().history))
+    },
+    redo: () => {
+      if (transientBase) return
+      setHistory(hist.redo(get().history))
+    },
+    beginTransient: () => {
+      transientBase = doc()
+    },
+    setTransient: (next) => {
+      if (!transientBase) return
+      store.setState((s) => ({ history: { ...s.history, present: next } }))
+    },
+    endTransient: (shouldCommit) => {
+      const base = transientBase
+      if (!base) return
+      transientBase = null
+      const h = get().history
+      if (shouldCommit) setHistory(hist.commitFrom(h, base, h.present, { now: now(), limit }))
+      else setHistory({ ...h, present: base })
+    },
+
+    copy: () => {
+      const items = copyItems(doc(), get().selection, adapter)
+      if (items.length === 0) return 0
+      uiStore.setState({ clipboard: { labId: adapter.labId, items }, pasteCount: 0 })
+      return items.length
+    },
+    cut: () => {
+      const n = ws.copy()
+      if (n > 0) ws.deleteSelection()
+      return n
+    },
+    paste: () => {
+      const clip = uiStore.getState().clipboard
+      if (!clip || clip.labId !== adapter.labId) return 0
+      const count = uiStore.getState().pasteCount + 1
+      const n = pasteClip(clip.items as readonly I[], PASTE_OFFSET * count)
+      if (n > 0) uiStore.setState({ pasteCount: count })
+      return n
+    },
+    duplicate: () => pasteClip(copyItems(doc(), get().selection, adapter), PASTE_OFFSET),
+
+    setCamera: (camera) => store.setState({ camera }),
+    fit: (view) => {
+      const { byId } = index()
+      store.setState({ camera: fitCamera(unionRects(doc().items.map((it) => adapter.bounds(it, byId))), view) })
+    },
+    setTool: (tool) => store.setState({ tool }),
+    setHovered: (id) => {
+      if (get().hoveredId !== id) store.setState({ hoveredId: id })
+    },
+    setBox: (box) => store.setState({ box }),
+  }
+  return ws
+}
+
+export function useWorkspace<I extends WorkspaceItem, T>(ws: Workspace<I>, selector: (s: WorkspaceState<I>) => T): T {
+  return useStore(ws.store, selector)
+}

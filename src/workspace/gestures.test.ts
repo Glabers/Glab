@@ -1,0 +1,150 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { demoAdapter, demoBoard, type DemoBlock, type DemoNode } from './demo/demoAdapter'
+import { GestureController, TOUCH_BOX_HOLD_MS, type PointerInput } from './gestures'
+import { createWorkspace } from './store'
+
+// View 400x400 with the camera at the origin, zoom 1: world (x, y) is at screen (x + 200, y + 200).
+const VIEW = { w: 400, h: 400 }
+let clock = 0
+
+function setup() {
+  const ws = createWorkspace(demoAdapter, { initialItems: demoBoard() })
+  const g = new GestureController(ws, { view: () => VIEW, now: () => clock })
+  return { ws, g }
+}
+
+function ptr(x: number, y: number, over: Partial<PointerInput> = {}): PointerInput {
+  return { id: 1, sx: x + 200, sy: y + 200, button: 0, shift: false, pointerType: 'mouse', ...over }
+}
+
+const blockAt = (ws: ReturnType<typeof setup>['ws'], id: string) => ws.doc().items.find((it) => it.id === id) as DemoBlock
+
+beforeEach(() => {
+  clock = 0
+})
+
+describe('mouse', () => {
+  it('drags a part with grid snap and records the whole drag as one undo step', () => {
+    const { ws, g } = setup()
+    g.down(ptr(-120, 0))
+    g.move(ptr(-110, 3))
+    g.move(ptr(-87, 8))
+    g.up(ptr(-87, 8))
+    expect(blockAt(ws, 'block_1')).toMatchObject({ x: -80, y: 0 })
+    expect(ws.store.getState().history.past).toHaveLength(1)
+    ws.undo()
+    expect(blockAt(ws, 'block_1')).toMatchObject({ x: -120, y: 0 })
+  })
+
+  it('moves the whole selected group when dragging one of its items', () => {
+    const { ws, g } = setup()
+    ws.setSelection(new Set(['block_1', 'block_2']))
+    g.down(ptr(-120, 0))
+    g.move(ptr(-120, 40))
+    g.up(ptr(-120, 40))
+    expect(blockAt(ws, 'block_1').y).toBe(40)
+    expect(blockAt(ws, 'block_2').y).toBe(40)
+  })
+
+  it('a click without moving selects only the clicked item and leaves no undo step', () => {
+    const { ws, g } = setup()
+    ws.setSelection(new Set(['block_1', 'block_2']))
+    g.down(ptr(-120, 0))
+    g.up(ptr(-120, 0))
+    expect([...ws.store.getState().selection]).toEqual(['block_1'])
+    expect(ws.store.getState().history.past).toHaveLength(0)
+  })
+
+  it('a click activates an item (toggles the node) as an undoable edit', () => {
+    const { ws, g } = setup()
+    g.down(ptr(0, -100))
+    g.up(ptr(0, -100))
+    expect((ws.doc().items.find((it) => it.id === 'node_1') as DemoNode).on).toBe(false)
+    ws.undo()
+    expect((ws.doc().items.find((it) => it.id === 'node_1') as DemoNode).on).toBe(true)
+  })
+
+  it('dragging on empty space box-selects', () => {
+    const { ws, g } = setup()
+    g.down(ptr(-180, -40))
+    g.move(ptr(-60, 40))
+    expect(ws.store.getState().box).not.toBeNull()
+    g.up(ptr(-60, 40))
+    expect([...ws.store.getState().selection]).toEqual(['block_1'])
+    expect(ws.store.getState().box).toBeNull()
+  })
+
+  it('right-button drag pans the camera', () => {
+    const { ws, g } = setup()
+    g.down(ptr(0, 0, { button: 2 }))
+    g.move(ptr(50, 30, { button: 2 }))
+    g.up(ptr(50, 30, { button: 2 }))
+    expect(ws.store.getState().camera).toMatchObject({ x: -50, y: -30 })
+  })
+
+  it('wheel zooms around the cursor, keeping the world point under it', () => {
+    const { ws, g } = setup()
+    g.wheel(300, 200, -1) // world (100, 0)
+    const cam = ws.store.getState().camera
+    expect(cam.zoom).toBeCloseTo(1.1)
+    expect((300 - 200) / cam.zoom + cam.x).toBeCloseTo(100)
+  })
+
+  it('with a palette tool, a click on the board places a part', () => {
+    const { ws, g } = setup()
+    ws.setTool('node')
+    g.down(ptr(0, 160))
+    g.up(ptr(0, 160))
+    expect(ws.doc().items).toHaveLength(6)
+    expect(ws.selectedItems()[0]).toMatchObject({ type: 'node', x: 0, y: 160 })
+  })
+})
+
+describe('touch', () => {
+  const touch = (x: number, y: number, id = 1) => ptr(x, y, { id, pointerType: 'touch' })
+
+  it('a one-finger drag on empty space pans instead of box-selecting', () => {
+    const { ws, g } = setup()
+    g.down(touch(0, 100))
+    g.move(touch(40, 120))
+    g.up(touch(40, 120))
+    expect(ws.store.getState().camera).toMatchObject({ x: -40, y: -20 })
+    expect(ws.store.getState().selection.size).toBe(0)
+  })
+
+  it('press and hold, then drag, box-selects', () => {
+    const { ws, g } = setup()
+    g.down(touch(-180, -40))
+    clock = TOUCH_BOX_HOLD_MS
+    g.move(touch(-60, 40))
+    g.up(touch(-60, 40))
+    expect([...ws.store.getState().selection]).toEqual(['block_1'])
+    expect(ws.store.getState().camera).toMatchObject({ x: 0, y: 0 })
+  })
+
+  it('a one-finger drag on a part moves it', () => {
+    const { ws, g } = setup()
+    g.down(touch(120, 0))
+    g.move(touch(160, 0))
+    g.up(touch(160, 0))
+    expect(blockAt(ws, 'block_2').x).toBe(160)
+  })
+
+  it('two fingers pinch-zoom and pan, and cancel a move already in progress', () => {
+    const { ws, g } = setup()
+    g.down(touch(120, 0, 1))
+    g.move(touch(160, 0, 1))
+    g.down(touch(-100, 0, 2))
+    expect(blockAt(ws, 'block_2').x).toBe(120)
+    // Fingers move apart symmetrically: zoom doubles around the midpoint, no pan.
+    g.move(touch(160 + 130, 0, 1))
+    g.move(touch(-100 - 130, 0, 2))
+    const cam = ws.store.getState().camera
+    expect(cam.zoom).toBeCloseTo(2)
+    g.up(touch(290, 0, 1))
+    g.move(touch(-300, 0, 2))
+    expect(ws.store.getState().camera).toEqual(cam)
+    g.up(touch(-300, 0, 2))
+    expect(ws.store.getState().history.past).toHaveLength(0)
+  })
+})
