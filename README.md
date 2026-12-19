@@ -41,6 +41,7 @@ src/
   i18n/       he/en translations (he.ts is the source of keys; en.ts must match it)
   engines/    simulation engines: plain TypeScript, no DOM (checked by tsconfig.engines.json)
   labs/<lab>/ one folder per lab: analog, digital, control, arduino, plc
+  workspace/  shared lab UI: toolbar, panels, canvas, selection, undo, clipboard, dock (see docs/workspace.md)
   styles/     global tokens and base styles (logical CSS properties only)
 reference/preview.html   the original single-file prototype, kept as a reference until the rebuild covers it
 ```
